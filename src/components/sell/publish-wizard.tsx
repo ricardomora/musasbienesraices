@@ -32,8 +32,10 @@ const EMPTY_FORM = {
   neighborhood: "",
   priceUsd: "",
   administrationUsd: "",
-  beds: "2",
-  baths: "2",
+  // Vacíos: el "3"/"2" que se ve es solo placeholder. Con un valor real por
+  // defecto, al tocar el campo y escribir "1" quedaba "21".
+  beds: "",
+  baths: "",
   areaM2: "",
   lotM2: "",
   description: "",
@@ -195,6 +197,13 @@ export function PublishWizard() {
           ? "Indica la renta mensual en USD"
           : "Indica el precio de venta en USD",
       );
+      return;
+    }
+    if (
+      showsBedsBaths(form.type) &&
+      (form.beds.trim() === "" || form.baths.trim() === "")
+    ) {
+      toast.error("Indica habitaciones y baños (0 si no aplica)");
       return;
     }
     const construction = Number(form.areaM2) || 0;
@@ -552,7 +561,11 @@ export function PublishWizard() {
                 <span className="text-muted-foreground">Habitaciones</span>
                 <input
                   value={form.beds}
-                  onChange={(e) => setForm({ ...form, beds: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, beds: e.target.value.replace(/\D/g, "") })
+                  }
+                  inputMode="numeric"
+                  enterKeyHint="next"
                   placeholder="3"
                   className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
                 />
@@ -561,7 +574,11 @@ export function PublishWizard() {
                 <span className="text-muted-foreground">Baños</span>
                 <input
                   value={form.baths}
-                  onChange={(e) => setForm({ ...form, baths: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, baths: e.target.value.replace(/\D/g, "") })
+                  }
+                  inputMode="numeric"
+                  enterKeyHint="next"
                   placeholder="2"
                   className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
                 />
