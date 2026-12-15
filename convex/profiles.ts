@@ -434,8 +434,8 @@ export const listFeaturedAgents = query({
     for (const l of published) {
       counts.set(l.ownerId, (counts.get(l.ownerId) ?? 0) + 1);
     }
-    // Todas las personas con página pública (/<usuario>), tengan o no inmuebles
-    // publicados: agentes verificados, Musas y admins.
+    // Solo Musas (✦) y agentes verificados con plan activo, tengan o no
+    // inmuebles publicados. Los admins sin verificación no aparecen.
     const withUsername = await ctx.db
       .query("users")
       .withIndex("by_username", (q) => q.gt("username", ""))
@@ -443,12 +443,12 @@ export const listFeaturedAgents = query({
     const agents = [];
     for (const user of withUsername) {
       if (!user.username) continue;
-      if (!(await hasPublicProfile(ctx, user))) continue;
       const verified = await isRealtorPlanActiveForUser(
         ctx,
         user._id,
         user.realtorVerified,
       );
+      if (user.isMusa !== true && !verified) continue;
       agents.push({
         username: user.username,
         name: user.name ?? user.username,

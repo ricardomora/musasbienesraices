@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Component, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
-import {
-  ArrowRight,
-} from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { clerkAvatarSrc } from "@/lib/clerk-redirect";
 import { cn } from "@/lib/utils";
@@ -143,20 +141,102 @@ function HelpPaths() {
 }
 
 function MeetTheMusas() {
+  // Suscripción en vivo: los cambios hechos en /admin aparecen sin recargar.
   const agents = useQuery(api.profiles.listFeaturedAgents, {});
+  const trackRef = useRef<HTMLUListElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const count = agents?.length ?? 0;
+  /** Más de 4 personas: carrusel (como Destacados); 4 o menos: cuadrícula. */
+  const carousel = count > 4;
+
+  const updateEdges = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    setEdges({
+      start: el.scrollLeft <= 4,
+      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!carousel) return;
+    updateEdges();
+    window.addEventListener("resize", updateEdges);
+    return () => window.removeEventListener("resize", updateEdges);
+  }, [carousel, count, updateEdges]);
+
+  const scrollByCard = (dir: 1 | -1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const card = el.querySelector("li");
+    const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * step, behavior: reduce ? "auto" : "smooth" });
+  };
+
   if (!agents || agents.length === 0) return null;
+  const arrow =
+    "inline-flex size-10 items-center justify-center rounded-full border border-border text-foreground hover:bg-[color:var(--sage)] disabled:opacity-35 dark:hover:bg-white/5";
   return (
-    <section id="musas" className={cn("scroll-mt-24 bg-background", rhythm)}>
+    <section id="musas" aria-labelledby="musas-titulo" className={cn("scroll-mt-24 bg-background", rhythm)}>
       <div className={shell}>
-        <h2 className="font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.8px] text-foreground lg:text-[34px]">
-          Conoce a las Musas
-        </h2>
-        <p className="mt-2 max-w-[52ch] text-[15px] text-muted-foreground">
-          Asesoras y agentes calificados y con experiencia, validados por el equipo de Musas.
-        </p>
-        <ul className="no-scrollbar -mx-5 mt-5 flex snap-x gap-3 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2
+              id="musas-titulo"
+              className="font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.8px] text-foreground lg:text-[34px]"
+            >
+              Conoce a las Musas
+            </h2>
+            <p className="mt-2 max-w-[52ch] text-[15px] text-muted-foreground">
+              Asesoras y agentes calificados y con experiencia, validados por el equipo de Musas.
+            </p>
+          </div>
+          {carousel ? (
+            <div className="hidden shrink-0 gap-2 md:flex">
+              <button
+                type="button"
+                onClick={() => scrollByCard(-1)}
+                disabled={edges.start}
+                aria-label="Musas anteriores"
+                aria-controls="musas-lista"
+                className={arrow}
+              >
+                <ChevronLeft className="size-5" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollByCard(1)}
+                disabled={edges.end}
+                aria-label="Musas siguientes"
+                aria-controls="musas-lista"
+                className={arrow}
+              >
+                <ChevronRight className="size-5" aria-hidden />
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <ul
+          id="musas-lista"
+          ref={trackRef}
+          onScroll={carousel ? updateEdges : undefined}
+          aria-label="Asesoras y agentes de Musas"
+          className={cn(
+            "no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 sm:gap-5",
+            carousel
+              ? "sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:-mx-12 lg:scroll-px-12 lg:px-12 xl:-mx-16 xl:scroll-px-16 xl:px-16"
+              : "sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4",
+          )}
+        >
           {agents.map((a) => (
-            <li key={a.username} className="w-[132px] shrink-0 snap-start sm:w-auto">
+            <li
+              key={a.username}
+              className={cn(
+                "w-[132px] shrink-0 snap-start",
+                carousel ? "sm:w-[calc((100%-2*1.25rem)/3)] lg:w-[calc((100%-3*1.25rem)/4)]" : "sm:w-auto",
+              )}
+            >
               <Link href={`/${a.username}`} className="group block">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-[18px] bg-[#f7efe1] dark:bg-card">
                   {a.avatarUrl ? (
