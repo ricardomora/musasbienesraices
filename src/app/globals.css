@@ -10,10 +10,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-outfit);
+  --font-sans: var(--font-figtree);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-fraunces);
-  --font-heading: var(--font-fraunces);
+  --font-display: var(--font-bricolage);
+  --font-heading: var(--font-bricolage);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -63,100 +63,104 @@
 
 /* Light (default) — daytime sky / pool turquoise (same layout as dark, brighter light) */
 :root {
-  --background: #eef6f8;
-  --foreground: #0a1c22;
-  --ink: #06141a;
-  --mist: #5a737a;
-  --pine: #0d8a94;
-  --pine-deep: #d7eef1;
-  --sand: #243a42;
-  --neon: #0d8a94;
-  --neon-soft: #b5dde2;
-  --glow: #1aabb8;
+  /* Marca Musas (logo "LOGO MUSAS EDITABLE.ai"): vino #75152E, burdeos #340E15,
+     crema #F3E5C5. La crema nunca va como texto sobre blanco. */
+  --font-outfit: var(--font-figtree);
+  --font-fraunces: var(--font-bricolage);
+  --background: #faf6ef;
+  --foreground: #340e15;
+  --ink: #2a0b11;
+  --mist: #6e555a;
+  --pine: #75152e;
+  --pine-deep: #f6ebe0;
+  --sand: #4a2a30;
+  --neon: #75152e;
+  --neon-soft: #ecd6d3;
+  --glow: #9c2a45;
   --card: #ffffff;
-  --card-foreground: #0a1c22;
+  --card-foreground: #340e15;
   --popover: #ffffff;
-  --popover-foreground: #0a1c22;
-  --primary: #0d8a94;
+  --popover-foreground: #340e15;
+  --primary: #75152e;
   --primary-foreground: #ffffff;
-  --secondary: #e2f1f4;
-  --secondary-foreground: #0c1f26;
-  --muted: #e8f2f4;
-  --muted-foreground: #5a737a;
-  --accent: #d9eef2;
-  --accent-foreground: #0a1c22;
-  --destructive: #dc4a3f;
-  --border: rgba(10, 55, 65, 0.12);
-  --input: rgba(10, 55, 65, 0.14);
-  --ring: #0d8a94;
-  --chart-1: #0d8a94;
-  --chart-2: #3da8b0;
-  --chart-3: #5a737a;
-  --chart-4: #243a42;
-  --chart-5: #b5dde2;
+  --secondary: #f6eee3;
+  --secondary-foreground: #340e15;
+  --muted: #f4ece2;
+  --muted-foreground: #6e555a;
+  --accent: #f1e4d8;
+  --accent-foreground: #340e15;
+  --destructive: #d92d20;
+  --border: rgba(52, 14, 21, 0.12);
+  --input: rgba(52, 14, 21, 0.18);
+  --ring: #75152e;
+  --chart-1: #75152e;
+  --chart-2: #a8455c;
+  --chart-3: #6e555a;
+  --chart-4: #340e15;
+  --chart-5: #e6c9c4;
   --radius: 0.625rem;
-  --sidebar: #eef6f8;
-  --sidebar-foreground: #0a1c22;
-  --sidebar-primary: #0d8a94;
+  --sidebar: #faf6ef;
+  --sidebar-foreground: #340e15;
+  --sidebar-primary: #75152e;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e2f1f4;
-  --sidebar-accent-foreground: #0a1c22;
-  --sidebar-border: rgba(10, 55, 65, 0.12);
-  --sidebar-ring: #0d8a94;
-  --surface-translucent: rgba(255, 255, 255, 0.86);
+  --sidebar-accent: #f6eee3;
+  --sidebar-accent-foreground: #340e15;
+  --sidebar-border: rgba(52, 14, 21, 0.12);
+  --sidebar-ring: #75152e;
+  --surface-translucent: rgba(255, 255, 255, 0.88);
   --on-media: #ffffff;
-  /* Always bright mint on photo heroes (light --neon is too dark on day sky). */
-  --neon-on-media: #5ef0d4;
-  --realtor-amber: #c9972a;
-  --realtor-amber-dim: #8a6a1a;
+  /* Sobre fotos: crema (contrasta con el oscurecido de la imagen). */
+  --neon-on-media: #f3e5c5;
+  --realtor-amber: #75152e;
+  --realtor-amber-dim: #4f0d1e;
 }
 
 /* Dark — Musas cinematic (html.dark avoids Tailwind collapsing .dark → :root) */
 html.dark {
-  --background: #04070a;
-  --foreground: #edf3f0;
-  --ink: #020405;
-  --mist: #9eb0a8;
-  --pine: #3d9f8f;
-  --pine-deep: #071614;
-  --sand: #c8d6cf;
-  --neon: #6ff5d8;
-  --neon-soft: #1f7a6e;
-  --glow: #9bffe6;
-  --card: #0a1110;
-  --card-foreground: #edf3f0;
-  --popover: #0a1110;
-  --popover-foreground: #edf3f0;
-  --primary: #6ff5d8;
-  --primary-foreground: #03110e;
-  --secondary: #101816;
-  --secondary-foreground: #d8e4de;
-  --muted: #0d1412;
-  --muted-foreground: #8fa49b;
-  --accent: #12211e;
-  --accent-foreground: #edf3f0;
-  --destructive: #f07167;
-  --border: rgba(140, 188, 176, 0.16);
-  --input: rgba(140, 188, 176, 0.2);
-  --ring: #6ff5d8;
-  --chart-1: #6ff5d8;
-  --chart-2: #3d9f8f;
-  --chart-3: #8fa49b;
-  --chart-4: #c8d6cf;
-  --chart-5: #1a554c;
-  --sidebar: #04070a;
-  --sidebar-foreground: #edf3f0;
-  --sidebar-primary: #6ff5d8;
-  --sidebar-primary-foreground: #03110e;
-  --sidebar-accent: #101816;
-  --sidebar-accent-foreground: #edf3f0;
-  --sidebar-border: rgba(140, 188, 176, 0.16);
-  --sidebar-ring: #6ff5d8;
-  --surface-translucent: rgba(7, 17, 15, 0.78);
+  --background: #160709;
+  --foreground: #f6ecda;
+  --ink: #0d0405;
+  --mist: #c9b2ad;
+  --pine: #c0697c;
+  --pine-deep: #1f0a0e;
+  --sand: #e6d6c6;
+  --neon: #f3e5c5;
+  --neon-soft: #5a1a2a;
+  --glow: #f7dcae;
+  --card: #220d12;
+  --card-foreground: #f6ecda;
+  --popover: #220d12;
+  --popover-foreground: #f6ecda;
+  --primary: #f3e5c5;
+  --primary-foreground: #340e15;
+  --secondary: #2a1117;
+  --secondary-foreground: #ecdccb;
+  --muted: #241015;
+  --muted-foreground: #c9b2ad;
+  --accent: #33141b;
+  --accent-foreground: #f6ecda;
+  --destructive: #ff6b5e;
+  --border: rgba(243, 229, 197, 0.14);
+  --input: rgba(243, 229, 197, 0.2);
+  --ring: #f3e5c5;
+  --chart-1: #f3e5c5;
+  --chart-2: #c0697c;
+  --chart-3: #c9b2ad;
+  --chart-4: #e6d6c6;
+  --chart-5: #5a1a2a;
+  --sidebar: #160709;
+  --sidebar-foreground: #f6ecda;
+  --sidebar-primary: #f3e5c5;
+  --sidebar-primary-foreground: #340e15;
+  --sidebar-accent: #2a1117;
+  --sidebar-accent-foreground: #f6ecda;
+  --sidebar-border: rgba(243, 229, 197, 0.14);
+  --sidebar-ring: #f3e5c5;
+  --surface-translucent: rgba(28, 9, 13, 0.82);
   --on-media: #ffffff;
-  --neon-on-media: #6ff5d8;
-  --realtor-amber: #e4b84a;
-  --realtor-amber-dim: #a67c1a;
+  --neon-on-media: #f3e5c5;
+  --realtor-amber: #f3e5c5;
+  --realtor-amber-dim: #d9c49a;
 }
 
 @layer base {
@@ -165,6 +169,9 @@ html.dark {
   }
   html {
     @apply font-sans;
+  }
+  :is(h1, h2, h3) {
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   }
   body {
     @apply bg-background text-foreground;
@@ -176,7 +183,7 @@ html.dark {
 
 @layer utilities {
   .font-display {
-    font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   }
 
   .atmosphere {
@@ -213,7 +220,7 @@ html.dark {
   .neon-orb-b {
     width: min(40vw, 26rem);
     height: min(40vw, 26rem);
-    background: color-mix(in srgb, #7ec8ff 28%, transparent);
+    background: color-mix(in srgb, #c0405f 24%, transparent);
     animation: musas-drift-b 26s ease-in-out infinite alternate;
   }
 

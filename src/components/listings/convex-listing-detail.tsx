@@ -203,7 +203,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
         <PriceHistory listingId={listing._id} />
         {showAgent ? (
           <div
-            className="mt-5 rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/5 px-4 py-3.5 shadow-[0_0_0_1px_rgba(16,185,129,0.12)]"
+            className="mt-5 rounded-2xl border border-primary/25 bg-card px-4 py-3.5 shadow-sm"
             title="Agente con Plan Agente aprobado por Musas. No certifica la propiedad."
           >
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -218,10 +218,10 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                 <img
                   src={clerkAvatarSrc(listing.ownerAvatarUrl, 96)}
                   alt=""
-                  className="size-12 shrink-0 rounded-full border border-emerald-500/40 object-cover"
+                  className="size-12 shrink-0 rounded-full border border-primary/20 object-cover"
                 />
               ) : (
-                <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 text-base font-semibold text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-secondary text-base font-semibold text-primary">
                   {(listing.ownerName ?? "A").slice(0, 1).toUpperCase()}
                 </span>
               )}
@@ -251,7 +251,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                     href={wa}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="interactive-surface inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-4 text-sm font-medium text-emerald-700 hover:bg-emerald-500/15 sm:flex-none dark:text-emerald-300"
+                    className="interactive-surface inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-primary/30 bg-secondary px-4 text-sm font-medium text-primary hover:bg-accent sm:flex-none"
                   >
                     <WhatsAppIcon className="size-4" aria-hidden />
                     WhatsApp
@@ -262,7 +262,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                     href={ig}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="interactive-surface inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-4 text-sm font-medium text-emerald-700 hover:bg-emerald-500/15 sm:flex-none dark:text-emerald-300"
+                    className="interactive-surface inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-primary/30 bg-secondary px-4 text-sm font-medium text-primary hover:bg-accent sm:flex-none"
                   >
                     <InstagramIcon className="size-4" aria-hidden />
                     Instagram

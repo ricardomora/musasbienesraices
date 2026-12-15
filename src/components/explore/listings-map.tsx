@@ -23,7 +23,7 @@ import { MapThemeToggle } from "./map-theme-toggle";
 
 const pinIcon = L.divIcon({
   className: "musas-map-pin",
-  html: `<span style="display:block;width:14px;height:14px;border-radius:9999px;background:#39ff88;border:2px solid #0a0f0d;box-shadow:0 0 12px rgba(57,255,136,.55)"></span>`,
+  html: `<span style="display:block;width:14px;height:14px;border-radius:9999px;background:#75152e;border:2px solid #f3e5c5;box-shadow:0 0 12px rgba(117,21,46,0.45)"></span>`,
   iconSize: [14, 14],
   iconAnchor: [7, 7],
 });
@@ -62,7 +62,7 @@ export function ListingsMap({
 }: ListingsMapProps) {
   const { theme, setTheme } = useMapTheme();
   const tiles = getMapTileConfig(theme);
-  const bg = theme === "dark" ? "#0a0f0d" : "#e8eef2";
+  const bg = theme === "dark" ? "#160709" : "#faf6ef";
 
   const pins = useMemo(
     () =>
@@ -124,7 +124,7 @@ export function ListingsMap({
                   </p>
                   <Link
                     href={`/inmuebles/${listing.slug}`}
-                    className="inline-block text-[#0d8f4a] underline"
+                    className="inline-block text-[#75152e] underline"
                   >
                     Ver ficha
                   </Link>
