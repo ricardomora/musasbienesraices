@@ -10,11 +10,77 @@ import type { Id } from "../../../convex/_generated/dataModel";
 const err = (e: unknown) =>
   toast.error(e instanceof Error ? e.message : "Error");
 
-/** Admin: niveles (Musa), formación y usuario público, + reportes de perfiles. */
-export function AdminUsersLevels() {
-  const users = useQuery(api.profiles.listUsersAdmin, {});
+/** Admin: reportes de perfiles públicos (abiertos). */
+export function AdminProfileReports() {
   const reports = useQuery(api.profiles.listOpenProfileReportsAdmin, {});
   const setReport = useMutation(api.profiles.setProfileReportStatus);
+
+  if ((reports?.length ?? 0) === 0) {
+    return (
+      <p className="rounded-xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
+        Sin reportes de perfiles.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="space-y-3">
+      {(reports ?? []).map((r) => (
+        <li
+          key={r._id}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200/20 px-4 py-3 text-sm"
+        >
+          <div>
+            <p className="text-foreground">
+              {r.profileName} · {r.reason}
+            </p>
+            {r.details ? (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {r.details}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex gap-2">
+            {r.profileUsername ? (
+              <Link
+                href={`/${r.profileUsername}`}
+                className="rounded-full border border-border px-3 py-1.5 text-xs text-foreground"
+              >
+                Ver
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
+              onClick={() =>
+                void setReport({ id: r._id, status: "reviewed" })
+                  .then(() => toast.success("Revisado"))
+                  .catch(err)
+              }
+            >
+              Revisado
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
+              onClick={() =>
+                void setReport({ id: r._id, status: "dismissed" })
+                  .then(() => toast.success("Descartado"))
+                  .catch(err)
+              }
+            >
+              Descartar
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Admin: niveles (Musa), formación y usuario público. */
+export function AdminUsersLevels() {
+  const users = useQuery(api.profiles.listUsersAdmin, {});
   const [q, setQ] = useState("");
 
   const rows = (users ?? [])
@@ -33,87 +99,26 @@ export function AdminUsersLevels() {
     );
 
   return (
-    <>
-      {(reports?.length ?? 0) > 0 ? (
-        <section>
-          <h2 className="text-lg font-semibold text-foreground">
-            Reportes de perfiles
-          </h2>
-          <ul className="mt-4 space-y-3">
-            {(reports ?? []).map((r) => (
-              <li
-                key={r._id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200/20 px-4 py-3 text-sm"
-              >
-                <div>
-                  <p className="text-foreground">
-                    {r.profileName} · {r.reason}
-                  </p>
-                  {r.details ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {r.details}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="flex gap-2">
-                  {r.profileUsername ? (
-                    <Link
-                      href={`/${r.profileUsername}`}
-                      className="rounded-full border border-border px-3 py-1.5 text-xs text-foreground"
-                    >
-                      Ver
-                    </Link>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
-                    onClick={() =>
-                      void setReport({ id: r._id, status: "reviewed" })
-                        .then(() => toast.success("Revisado"))
-                        .catch(err)
-                    }
-                  >
-                    Revisado
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
-                    onClick={() =>
-                      void setReport({ id: r._id, status: "dismissed" })
-                        .then(() => toast.success("Descartado"))
-                        .catch(err)
-                    }
-                  >
-                    Descartar
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section>
-        <h2 className="text-lg font-semibold text-foreground">
-          Usuarios y niveles
-        </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Marca Musa ✦, registra cursos y edita el usuario público. Tienen
-          página: agentes con plan activo, Musas y admins.
-        </p>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por nombre, email o usuario"
-          className="mt-4 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground sm:max-w-sm"
-        />
-        <ul className="mt-4 space-y-2">
-          {rows.map((u) => (
-            <UserRow key={u._id} user={u} />
-          ))}
-        </ul>
-      </section>
-    </>
+    <section>
+      <h2 className="text-lg font-semibold text-foreground">
+        Usuarios y niveles
+      </h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Marca Musa ✦, registra cursos y edita el usuario público. Tienen
+        página: agentes con plan activo, Musas y admins.
+      </p>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Buscar por nombre, email o usuario"
+        className="mt-4 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground sm:max-w-sm"
+      />
+      <ul className="mt-4 space-y-2">
+        {rows.map((u) => (
+          <UserRow key={u._id} user={u} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
