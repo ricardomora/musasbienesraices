@@ -37,7 +37,6 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
   return (
     <header className="relative z-30 border-b border-border bg-background">
       <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12 xl:px-16">
-        <div className="flex min-w-0 items-center gap-10">
         <Link
           href="/"
           className="font-[family-name:var(--font-bricolage)] text-2xl font-bold tracking-tight text-foreground"
@@ -45,53 +44,42 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
           musas<span className="text-[color:var(--araguaney)]">.</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 text-[15px] text-foreground md:flex" aria-label="Principal">
-          {NAV.map((item) =>
-            <Link key={item.label} href={item.href} className="hover:underline underline-offset-4">
-              {item.label}
-            </Link>
-          )}
-        </nav>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {!isSignedIn ? (
+        {/* Derecha: menú, Publicar, tema y la cuenta siempre al final. */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:gap-5">
+          <nav className="hidden items-center gap-7 text-[15px] text-foreground md:flex" aria-label="Principal">
+            {NAV.map((item) => (
+              <Link key={item.label} href={item.href} className="hover:underline underline-offset-4">
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          {publishButton}
+          <ThemeToggle compact className="hidden md:inline-flex" />
+          {isLoaded && isSignedIn ? (
+            <UserButton appearance={{ elements: { avatarBox: "size-9" } }}>
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="Mi panel"
+                  href="/dashboard/inmuebles"
+                  labelIcon={<LayoutDashboard className="size-4" />}
+                />
+                <UserButton.Link
+                  label="Publicar un inmueble"
+                  href="/publicar"
+                  labelIcon={<Plus className="size-4" />}
+                />
+              </UserButton.MenuItems>
+            </UserButton>
+          ) : (
             <SignInButton mode="modal">
               <button
                 type="button"
-                className="hidden px-2 text-[15px] text-foreground hover:underline underline-offset-4 md:inline"
+                className="hidden text-[15px] font-medium text-foreground hover:underline underline-offset-4 md:inline"
               >
-                Entrar
+                Iniciar sesión
               </button>
             </SignInButton>
-          ) : null}
-          <ThemeToggle compact className="hidden md:inline-flex" />
-          {isLoaded && isSignedIn ? (
-            <>
-              <Link
-                href="/dashboard/inmuebles"
-                className="hidden h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-foreground hover:bg-[color:var(--sage)] md:inline-flex dark:hover:bg-white/5"
-              >
-                <LayoutDashboard className="size-4" aria-hidden />
-                Mi panel
-              </Link>
-              <UserButton appearance={{ elements: { avatarBox: "size-8" } }}>
-                <UserButton.MenuItems>
-                  <UserButton.Link
-                    label="Mis inmuebles"
-                    href="/dashboard/inmuebles"
-                    labelIcon={<LayoutDashboard className="size-4" />}
-                  />
-                  <UserButton.Link
-                    label="Publicar un inmueble"
-                    href="/publicar"
-                    labelIcon={<Plus className="size-4" />}
-                  />
-                </UserButton.MenuItems>
-              </UserButton>
-            </>
-          ) : null}
-          {publishButton}
+          )}
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
@@ -127,7 +115,7 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
               <li>
                 <SignInButton mode="modal">
                   <button type="button" className="block w-full py-2.5 text-left">
-                    Entrar
+                    Iniciar sesión
                   </button>
                 </SignInButton>
               </li>
