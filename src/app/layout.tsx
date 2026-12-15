@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { UploadThingSSR } from "@/components/system/uploadthing-ssr";
-import "./globals.css";
+import "./musas.css";
 
 /** Clerk/Convex in Providers read request runtime; defer Instant Navigation validation until auth is fully Cache-Components shaped. */
 export const instant = false;
