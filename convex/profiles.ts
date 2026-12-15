@@ -417,3 +417,21 @@ export const migrateUsernames = internalMutation({
     return changes;
   },
 });
+
+/** Home → "Conoce a las Musas": agentes con nivel Musa y página pública. */
+export const listMusas = query({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+    return users
+      .filter((u) => u.isMusa === true && !!u.username)
+      .sort((a, b) => (a.musaCertifiedAt ?? 0) - (b.musaCertifiedAt ?? 0))
+      .slice(0, 24)
+      .map((u) => ({
+        username: u.username!,
+        name: u.name ?? u.username!,
+        avatarUrl: u.avatarUrl ?? null,
+        zone: u.zone ?? null,
+      }));
+  },
+});

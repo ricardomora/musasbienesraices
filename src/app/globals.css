@@ -338,3 +338,77 @@ html.dark select:not([multiple]) {
     scroll-behavior: auto;
   }
 }
+
+/* ------------------------------------------------------------------
+   Home "Araguaney": paleta y tipografías solo dentro de .theme-araguaney
+   (el home). El resto del sitio conserva su tema.
+   Blanco, verde Ávila #123B32, amarillo araguaney #F2B705 (acento
+   puntual), salvia #E7EFEA y texto suave #4A5F58.
+------------------------------------------------------------------- */
+.theme-araguaney {
+  --araguaney: #f2b705;
+  --avila: #123b32;
+  --sage: #e7efea;
+  --background: #ffffff;
+  --foreground: #123b32;
+  --ink: #0c2b24;
+  --card: #ffffff;
+  --card-foreground: #123b32;
+  --popover: #ffffff;
+  --popover-foreground: #123b32;
+  --primary: #123b32;
+  --primary-foreground: #ffffff;
+  --neon: #1b5c4d;
+  --neon-soft: #e7efea;
+  --neon-on-media: #f2b705;
+  --secondary: #e7efea;
+  --secondary-foreground: #123b32;
+  --muted: #e7efea;
+  --muted-foreground: #4a5f58;
+  --accent: #e7efea;
+  --accent-foreground: #123b32;
+  --border: rgba(18, 59, 50, 0.14);
+  --input: rgba(18, 59, 50, 0.18);
+  --ring: #123b32;
+  --realtor-amber: #b98a00;
+  --chip-active: #f2b705;
+  --chip-active-foreground: #123b32;
+  --font-outfit: var(--font-figtree);
+  --font-fraunces: var(--font-bricolage);
+  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html.dark .theme-araguaney {
+  --background: #0b231e;
+  --foreground: #eef4f0;
+  --ink: #06140f;
+  --card: #10302a;
+  --card-foreground: #eef4f0;
+  --popover: #10302a;
+  --popover-foreground: #eef4f0;
+  --primary: #f2b705;
+  --primary-foreground: #123b32;
+  --neon: #f2b705;
+  --neon-soft: #1d4a40;
+  --secondary: #163a33;
+  --secondary-foreground: #eef4f0;
+  --muted: #163a33;
+  --muted-foreground: #b4c6bf;
+  --accent: #163a33;
+  --accent-foreground: #eef4f0;
+  --border: rgba(231, 239, 234, 0.14);
+  --input: rgba(231, 239, 234, 0.2);
+  --ring: #f2b705;
+  --realtor-amber: #f2b705;
+}
+
+.theme-araguaney :is(h1, h2, h3) {
+  font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+}
+
+.theme-araguaney :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

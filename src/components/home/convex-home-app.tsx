@@ -15,6 +15,7 @@ import { isPropertyType } from "@/lib/property-types";
 import { useAuthFavorites } from "@/hooks/use-auth-favorites";
 import { usePublishedListings } from "@/hooks/use-musas-listings";
 import { HomeHeader } from "./home-header";
+import { HomeSections } from "./home-sections";
 import { HeroSearch, type HeroSearchValues } from "./hero-search";
 import { HowItWorks } from "./how-it-works";
 import { ListingsGrid, type ExploreView } from "./listings-grid";
@@ -262,7 +263,7 @@ export function ConvexHomeApp() {
   }, [syncQuery, scrollToListings]);
 
   return (
-    <main className="flex-1 bg-background">
+    <main className="theme-araguaney flex-1 bg-background">
       <HomeHeader
         favoriteCount={count}
         onShowFavorites={() => {
@@ -367,6 +368,7 @@ export function ConvexHomeApp() {
           onResetFilters={resetFilters}
         />
       )}
+      <HomeSections />
       <HowItWorks productLive onPublish={goPublish} />
     </main>
   );

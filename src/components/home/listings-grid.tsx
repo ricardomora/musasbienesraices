@@ -26,7 +26,6 @@ import {
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
 import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
-import { LevelBadge } from "@/components/profiles/musa-badge";
 import { ListingsMapLazy } from "@/components/explore/listings-map-lazy";
 import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
 import { formatUsd } from "@/lib/money";
@@ -187,7 +186,7 @@ export function ListingsGrid({
       <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div
-            className="flex flex-wrap gap-2 lg:flex-1"
+            className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 lg:flex-1"
             role="tablist"
             aria-label="Tipo"
           >
@@ -202,9 +201,9 @@ export function ListingsGrid({
                   aria-selected={active}
                   onClick={() => onTypeFilterChange(item.id)}
                   className={cn(
-                    "interactive-surface inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm sm:gap-2 sm:px-4",
+                    "interactive-surface inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm whitespace-nowrap sm:gap-2 sm:px-4",
                     active
-                      ? "border-neon bg-neon text-primary-foreground"
+                      ? "border-[color:var(--chip-active,var(--neon))] bg-[color:var(--chip-active,var(--neon))] font-medium text-[color:var(--chip-active-foreground,var(--primary-foreground))]"
                       : "border-border bg-card text-muted-foreground hover:border-neon/35 hover:text-foreground",
                   )}
                 >
@@ -276,12 +275,12 @@ export function ListingsGrid({
                   : "Prueba otra ciudad o amplía el presupuesto."}
             </p>
             {catalogEmpty && !favoritesOnly ? (
-              <a
+              <Link
                 href="/publicar"
                 className="interactive-surface mt-6 inline-flex h-10 items-center rounded-full bg-neon px-5 text-sm font-semibold text-primary-foreground hover:bg-white"
               >
                 Publicar inmueble
-              </a>
+              </Link>
             ) : (
               <button
                 type="button"
@@ -352,13 +351,6 @@ export function ListingsGrid({
 
                     <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[75%] flex-wrap gap-1.5">
                       <ListingTrustBadge trustBadge={listing.trustBadge} />
-                      {isMusa ? (
-                        <LevelBadge isMusa variant="overlay" />
-                      ) : realtorVerified ? (
-                        <span className="inline-flex items-center rounded-full border border-[color:var(--realtor-amber)] bg-ink/80 px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-[color:var(--realtor-amber)] uppercase backdrop-blur-md">
-                          Agente verificado
-                        </span>
-                      ) : null}
                     </div>
 
                     <button
@@ -382,9 +374,6 @@ export function ListingsGrid({
                       />
                     </button>
 
-                    <span className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-full bg-ink/70 px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-white uppercase backdrop-blur-md">
-                      {opLabel}
-                    </span>
                   </div>
 
                   <div className="space-y-2 px-1.5 pt-4 pb-2">
@@ -395,6 +384,9 @@ export function ListingsGrid({
                           {price.suffix}
                         </span>
                       ) : null}
+                      <span className="ml-2 text-sm font-normal tracking-normal text-muted-foreground">
+                        · {isAlquiler ? "Alquiler" : "Venta"}
+                      </span>
                     </p>
                     <h3 className="text-lg font-semibold tracking-tight text-foreground">
                       {listing.title}
