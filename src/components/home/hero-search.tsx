@@ -67,7 +67,7 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
         ? yellow
           ? "bg-[color:var(--araguaney)] text-[color:var(--avila)]"
           : "bg-[color:var(--avila)] text-white dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
-        : "bg-[color:var(--sage)] text-[color:var(--avila)] hover:bg-[#dbe6e0] dark:bg-white/10 dark:text-white dark:hover:bg-white/15",
+        : "bg-[color:var(--sage)] text-[color:var(--avila)] hover:bg-[#ecdfcb] dark:bg-white/10 dark:text-white dark:hover:bg-white/15",
     );
 
   return (
@@ -94,7 +94,7 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
               router.push(buscarHref());
             }}
           >
-            <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#f2f5f3] px-4 dark:bg-white/10">
+            <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#faf5ec] px-4 dark:bg-white/10">
               <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="sr-only">Buscar</span>
               <input
@@ -107,7 +107,7 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
             </label>
             <button
               type="submit"
-              className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[color:var(--avila)] px-5 text-[15px] font-semibold text-white hover:bg-[#0c2b24] sm:px-7 dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
+              className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[color:var(--avila)] px-5 text-[15px] font-semibold text-white hover:bg-[#4f0d1e] sm:px-7 dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
             >
               Buscar
             </button>

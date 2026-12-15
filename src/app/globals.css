@@ -346,33 +346,35 @@ html.dark select:not([multiple]) {
    puntual), salvia #E7EFEA y texto suave #4A5F58.
 ------------------------------------------------------------------- */
 .theme-araguaney {
-  --araguaney: #f2b705;
-  --avila: #123b32;
-  --sage: #e7efea;
+  /* Variante "Vino": colores del logo (LOGO MUSAS EDITABLE.ai).
+     Vino #75152E, burdeos #340E15, crema #F3E5C5. */
+  --araguaney: #f3e5c5;
+  --avila: #75152e;
+  --sage: #f7efe1;
   --background: #ffffff;
-  --foreground: #123b32;
-  --ink: #0c2b24;
+  --foreground: #340e15;
+  --ink: #2a0b11;
   --card: #ffffff;
-  --card-foreground: #123b32;
+  --card-foreground: #340e15;
   --popover: #ffffff;
-  --popover-foreground: #123b32;
-  --primary: #123b32;
+  --popover-foreground: #340e15;
+  --primary: #75152e;
   --primary-foreground: #ffffff;
-  --neon: #1b5c4d;
-  --neon-soft: #e7efea;
-  --neon-on-media: #f2b705;
-  --secondary: #e7efea;
-  --secondary-foreground: #123b32;
-  --muted: #e7efea;
-  --muted-foreground: #4a5f58;
-  --accent: #e7efea;
-  --accent-foreground: #123b32;
-  --border: rgba(18, 59, 50, 0.14);
-  --input: rgba(18, 59, 50, 0.18);
-  --ring: #123b32;
-  --realtor-amber: #b98a00;
-  --chip-active: #f2b705;
-  --chip-active-foreground: #123b32;
+  --neon: #75152e;
+  --neon-soft: #f7efe1;
+  --neon-on-media: #f3e5c5;
+  --secondary: #f7efe1;
+  --secondary-foreground: #340e15;
+  --muted: #f7efe1;
+  --muted-foreground: #6e555a;
+  --accent: #f7efe1;
+  --accent-foreground: #340e15;
+  --border: rgba(52, 14, 21, 0.14);
+  --input: rgba(52, 14, 21, 0.2);
+  --ring: #75152e;
+  --realtor-amber: #75152e;
+  --chip-active: #75152e;
+  --chip-active-foreground: #ffffff;
   --font-outfit: var(--font-figtree);
   --font-fraunces: var(--font-bricolage);
   font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
@@ -381,27 +383,27 @@ html.dark select:not([multiple]) {
 }
 
 html.dark .theme-araguaney {
-  --background: #0b231e;
-  --foreground: #eef4f0;
-  --ink: #06140f;
-  --card: #10302a;
-  --card-foreground: #eef4f0;
-  --popover: #10302a;
-  --popover-foreground: #eef4f0;
-  --primary: #f2b705;
-  --primary-foreground: #123b32;
-  --neon: #f2b705;
-  --neon-soft: #1d4a40;
-  --secondary: #163a33;
-  --secondary-foreground: #eef4f0;
-  --muted: #163a33;
-  --muted-foreground: #b4c6bf;
-  --accent: #163a33;
-  --accent-foreground: #eef4f0;
-  --border: rgba(231, 239, 234, 0.14);
-  --input: rgba(231, 239, 234, 0.2);
-  --ring: #f2b705;
-  --realtor-amber: #f2b705;
+  --background: #1c090d;
+  --foreground: #f6ecda;
+  --ink: #120508;
+  --card: #2a1016;
+  --card-foreground: #f6ecda;
+  --popover: #2a1016;
+  --popover-foreground: #f6ecda;
+  --primary: #f3e5c5;
+  --primary-foreground: #340e15;
+  --neon: #f3e5c5;
+  --neon-soft: #3a161e;
+  --secondary: #33131a;
+  --secondary-foreground: #f6ecda;
+  --muted: #33131a;
+  --muted-foreground: #cdb7b3;
+  --accent: #33131a;
+  --accent-foreground: #f6ecda;
+  --border: rgba(243, 229, 197, 0.14);
+  --input: rgba(243, 229, 197, 0.2);
+  --ring: #f3e5c5;
+  --realtor-amber: #f3e5c5;
 }
 
 .theme-araguaney :is(h1, h2, h3) {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MusasLogo } from "@/components/brand/musas-logo";
 import { useState } from "react";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { LayoutDashboard, Menu, Plus, X } from "lucide-react";
@@ -39,9 +40,10 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
       <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12 xl:px-16">
         <Link
           href="/"
-          className="font-[family-name:var(--font-bricolage)] text-2xl font-bold tracking-tight text-foreground"
+          aria-label="Musas, inicio"
+          className="text-[color:var(--avila)] dark:text-[color:var(--araguaney)]"
         >
-          musas<span className="text-[color:var(--araguaney)]">.</span>
+          <MusasLogo className="h-8 w-auto sm:h-9" />
         </Link>
 
         {/* Derecha: menú, Publicar, tema y la cuenta siempre al final. */}

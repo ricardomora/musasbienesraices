@@ -165,7 +165,7 @@ export function SearchApp() {
                   <button
                     type="button"
                     onClick={() => setSearch(chip.clear)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[color:var(--sage)] px-3 text-sm text-[color:var(--avila)] hover:bg-[#dbe6e0] dark:bg-white/10 dark:text-white"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[color:var(--sage)] px-3 text-sm text-[color:var(--avila)] hover:bg-[#ecdfcb] dark:bg-white/10 dark:text-white"
                     aria-label={`Quitar filtro: ${chip.label}`}
                   >
                     {chip.label}
@@ -265,7 +265,7 @@ function SearchBox({ initial, onSubmit }: { initial: string; onSubmit: (q: strin
         onSubmit(q.trim());
       }}
     >
-      <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#f2f5f3] px-4 dark:bg-white/10">
+      <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#faf5ec] px-4 dark:bg-white/10">
         <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="sr-only">Buscar por zona o título</span>
         <input
@@ -278,7 +278,7 @@ function SearchBox({ initial, onSubmit }: { initial: string; onSubmit: (q: strin
       </label>
       <button
         type="submit"
-        className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[color:var(--avila)] px-5 text-[15px] font-semibold text-white hover:bg-[#0c2b24] sm:px-7 dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
+        className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[color:var(--avila)] px-5 text-[15px] font-semibold text-white hover:bg-[#4f0d1e] sm:px-7 dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
       >
         Buscar
       </button>
@@ -344,7 +344,7 @@ function Filters({
                 "h-10 rounded-xl text-sm font-medium",
                 s.op === op && !s.favoritos
                   ? "bg-[color:var(--araguaney)] text-[color:var(--avila)]"
-                  : "bg-[color:var(--sage)] text-[color:var(--avila)] hover:bg-[#dbe6e0] dark:bg-white/10 dark:text-white",
+                  : "bg-[color:var(--sage)] text-[color:var(--avila)] hover:bg-[#ecdfcb] dark:bg-white/10 dark:text-white",
               )}
             >
               {label}

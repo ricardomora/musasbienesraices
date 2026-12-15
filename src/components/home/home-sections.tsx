@@ -58,10 +58,10 @@ function WhyTrust() {
           {TRUST.map(({ title, body }) => (
             <li key={title} className="flex gap-3 sm:flex-col sm:gap-2">
               <span
-                className="mt-1.5 block size-3 shrink-0 rounded-full bg-[#f2b705] sm:mt-0"
+                className="mt-1.5 block size-3 shrink-0 rounded-full bg-[#75152e] dark:bg-[#f3e5c5] sm:mt-0"
                 aria-hidden
               />
-              <p className="text-[15px] leading-[1.5] text-[#4a5f58] dark:text-muted-foreground sm:flex sm:flex-col sm:gap-2">
+              <p className="text-[15px] leading-[1.5] text-[#6e555a] dark:text-muted-foreground sm:flex sm:flex-col sm:gap-2">
                 <strong className="text-[17px] font-bold text-foreground">{title}</strong>{" "}
                 {body}
               </p>
@@ -104,7 +104,7 @@ function HelpPaths() {
   return (
     <section id="ayuda" className={cn("scroll-mt-24 bg-background", rhythm)}>
       <div className={cardShell}>
-        <div className="grid items-start gap-6 rounded-3xl bg-[#123b32] px-5 py-7 text-white sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12 lg:rounded-[32px] lg:p-12">
+        <div className="grid items-start gap-6 rounded-3xl bg-[linear-gradient(135deg,#75152e_0%,#340e15_42%,#340e15_62%,#75152e_100%)] px-5 py-7 text-white sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12 lg:rounded-[32px] lg:p-12">
           <h2 className="font-[family-name:var(--font-bricolage)] text-[1.9rem] leading-[1.05] font-bold tracking-[-0.75px] lg:text-[40px] lg:tracking-[-1px]">
             ¿Cuánta ayuda quieres para vender o comprar?
           </h2>
@@ -117,7 +117,7 @@ function HelpPaths() {
                   className={cn(
                     "flex h-full flex-col gap-1.5 rounded-[18px] p-5 transition-colors focus-visible:outline-white",
                     p.highlight
-                      ? "bg-[#f2b705] text-[#123b32]"
+                      ? "bg-[#f3e5c5] text-[#340e15]"
                       : "bg-white/[0.08] text-white hover:bg-white/[0.13]",
                   )}
                 >
@@ -127,7 +127,7 @@ function HelpPaths() {
                   <span
                     className={cn(
                       "text-sm leading-[1.45]",
-                      p.highlight ? "text-[#123b32]" : "text-[#c9d8d1]",
+                      p.highlight ? "text-[#340e15]" : "text-[#ead7cf]",
                     )}
                   >
                     {p.body}
@@ -158,7 +158,7 @@ function MeetTheMusas() {
           {agents.map((a) => (
             <li key={a.username} className="w-[132px] shrink-0 snap-start sm:w-auto">
               <Link href={`/${a.username}`} className="group block">
-                <div className="relative h-[170px] overflow-hidden rounded-[18px] bg-[#e7efea] sm:h-[260px] dark:bg-card">
+                <div className="relative h-[170px] overflow-hidden rounded-[18px] bg-[#f7efe1] sm:h-[260px] dark:bg-card">
                   {a.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -167,7 +167,7 @@ function MeetTheMusas() {
                       className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
                     />
                   ) : (
-                    <span className="flex size-full items-center justify-center font-[family-name:var(--font-bricolage)] text-5xl font-bold text-[#123b32] dark:text-white">
+                    <span className="flex size-full items-center justify-center font-[family-name:var(--font-bricolage)] text-5xl font-bold text-[#75152e] dark:text-white">
                       {a.name.slice(0, 1).toUpperCase()}
                     </span>
                   )}
@@ -176,7 +176,7 @@ function MeetTheMusas() {
                 <p className="truncate text-sm text-muted-foreground">@{a.username}</p>
                 <p className="mt-1 text-xs font-medium text-foreground">
                   {a.isMusa ? (
-                    <span className="text-[#9a7400] dark:text-[#f2b705]">✦ Musa</span>
+                    <span className="text-[#75152e] dark:text-[#f3e5c5]">✦ Musa</span>
                   ) : a.verified ? (
                     "Agente verificado"
                   ) : (
@@ -205,18 +205,18 @@ function ForAdvisors() {
   return (
     <section id="agentes" className="scroll-mt-24 bg-background pt-4 pb-6 lg:pt-8 lg:pb-10">
       <div className={cardShell}>
-        <div className="grid items-center gap-6 rounded-3xl bg-[#e7efea] px-5 py-6 sm:p-8 lg:grid-cols-2 lg:gap-10 lg:rounded-[32px] lg:px-12 lg:py-10 dark:bg-card">
+        <div className="grid items-center gap-6 rounded-3xl bg-[#f7efe1] px-5 py-6 sm:p-8 lg:grid-cols-2 lg:gap-10 lg:rounded-[32px] lg:px-12 lg:py-10 dark:bg-card">
           <div>
             <h2 className="font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.8px] text-foreground lg:text-[34px]">
               ¿Eres asesor?
             </h2>
-            <p className="mt-2 max-w-[48ch] text-[15px] leading-[1.5] text-[#4a5f58] dark:text-muted-foreground">
+            <p className="mt-2 max-w-[48ch] text-[15px] leading-[1.5] text-[#6e555a] dark:text-muted-foreground">
               Tu página pública, el sello de agente verificado, tus datos en
               cada tarjeta y formación para llegar a ser Musa.
             </p>
             <Link
               href="/suscripciones"
-              className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-[#123b32] px-6 text-sm font-semibold text-white hover:bg-[#0c2b24] dark:bg-[#f2b705] dark:text-[#123b32]"
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-[#75152e] px-6 text-sm font-semibold text-white hover:bg-[#4f0d1e] dark:bg-[#f3e5c5] dark:text-[#340e15]"
             >
               Conoce los beneficios
               <ArrowRight className="size-4" aria-hidden />
@@ -225,7 +225,7 @@ function ForAdvisors() {
           {/* Vista previa de cómo se ve la página de un asesor. */}
           <div aria-hidden className="hidden rounded-2xl bg-white p-5 shadow-[0_12px_30px_-18px_rgba(18,59,50,0.45)] sm:block dark:bg-background">
             <div className="flex items-center gap-3">
-              <span className="inline-flex size-12 items-center justify-center rounded-full bg-[#123b32] text-lg font-semibold text-white">
+              <span className="inline-flex size-12 items-center justify-center rounded-full bg-[#75152e] text-lg font-semibold text-white">
                 A
               </span>
               <div>
@@ -239,7 +239,7 @@ function ForAdvisors() {
                 ["3", "Exclusivas"],
                 ["5", "Vendidos"],
               ].map(([n, label]) => (
-                <div key={label} className="rounded-xl bg-[#e7efea] py-2 dark:bg-card">
+                <div key={label} className="rounded-xl bg-[#f7efe1] py-2 dark:bg-card">
                   <p className="text-lg font-bold text-foreground">{n}</p>
                   <p className="text-xs text-muted-foreground">{label}</p>
                 </div>
