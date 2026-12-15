@@ -7,6 +7,7 @@ import {
   requireUser,
   uniqueListingSlug,
 } from "./lib";
+import { userAvatarUrl } from "./lib/avatar";
 import { findDuplicateListing } from "./lib/duplicates";
 import { assertListingImages } from "./lib/listingImages";
 import { operationType, propertyType } from "./lib/propertyTypes";
@@ -56,7 +57,7 @@ async function enrichPublishedListing(
     ...listing,
     contactInstagram: listingIg || ownerIg || undefined,
     ownerName: owner?.name ?? "Vendedor Musas",
-    ownerAvatarUrl: owner?.avatarUrl,
+    ownerAvatarUrl: userAvatarUrl(owner),
     ownerAccountKind: owner?.accountKind ?? null,
     ownerRealtorVerified: realtor,
     ownerContactPhone: owner?.contactPhone,

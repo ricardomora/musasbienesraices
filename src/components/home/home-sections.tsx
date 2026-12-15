@@ -183,10 +183,12 @@ function MeetTheMusas() {
                   ) : (
                     "Asesor"
                   )}
-                  <span className="text-muted-foreground">
-                    {" · "}
-                    {a.listingCount} inmueble{a.listingCount === 1 ? "" : "s"}
-                  </span>
+                  {a.listingCount > 0 ? (
+                    <span className="text-muted-foreground">
+                      {" · "}
+                      {a.listingCount} inmueble{a.listingCount === 1 ? "" : "s"}
+                    </span>
+                  ) : null}
                 </p>
                 {a.zone ? (
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{a.zone}</p>

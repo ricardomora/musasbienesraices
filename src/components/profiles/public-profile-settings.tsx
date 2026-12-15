@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
+import { ProfilePhotoField } from "./profile-photo-field";
 
 type Initial = {
   username: string;
@@ -29,6 +30,7 @@ export function PublicProfileSettings() {
       <p className="mt-1 text-sm text-muted-foreground">
         Tu página en Musas con tus inmuebles, formación y contacto.
       </p>
+      <ProfilePhotoField />
       {data.username ? (
         <ProfileForm
           key={data.username}

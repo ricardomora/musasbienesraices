@@ -63,3 +63,57 @@ export async function compressImage(file: File): Promise<File> {
 export function compressImages(files: File[]): Promise<File[]> {
   return Promise.all(files.map(compressImage));
 }
+
+export const AVATAR_SIDE = 512;
+
+/** Cuadrado centrado más grande que cabe en la imagen (recorte para fotos de perfil). */
+export function centerSquare(
+  width: number,
+  height: number,
+): { sx: number; sy: number; side: number } {
+  const side = Math.min(width, height);
+  return {
+    sx: Math.round((width - side) / 2),
+    sy: Math.round((height - side) / 2),
+    side,
+  };
+}
+
+/**
+ * Foto de perfil: recorte cuadrado centrado y reducida a 512 px (JPEG).
+ * Si el navegador no puede procesarla, devuelve el archivo original.
+ */
+export async function squareAvatarImage(
+  file: File,
+  size: number = AVATAR_SIDE,
+): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
+  if (typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    });
+    const { sx, sy, side } = centerSquare(bitmap.width, bitmap.height);
+    const out = Math.min(size, side);
+    const canvas = document.createElement("canvas");
+    canvas.width = out;
+    canvas.height = out;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      bitmap.close();
+      return file;
+    }
+    ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, out, out);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.85),
+    );
+    if (!blob) return file;
+    return new File([blob], renamedJpeg(file.name), {
+      type: "image/jpeg",
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return file;
+  }
+}

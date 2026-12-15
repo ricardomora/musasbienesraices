@@ -11,6 +11,7 @@
 import type * as favorites from "../favorites.js";
 import type * as http from "../http.js";
 import type * as lib from "../lib.js";
+import type * as lib_avatar from "../lib/avatar.js";
 import type * as lib_duplicates from "../lib/duplicates.js";
 import type * as lib_listingImages from "../lib/listingImages.js";
 import type * as lib_propertyTypes from "../lib/propertyTypes.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   favorites: typeof favorites;
   http: typeof http;
   lib: typeof lib;
+  "lib/avatar": typeof lib_avatar;
   "lib/duplicates": typeof lib_duplicates;
   "lib/listingImages": typeof lib_listingImages;
   "lib/propertyTypes": typeof lib_propertyTypes;

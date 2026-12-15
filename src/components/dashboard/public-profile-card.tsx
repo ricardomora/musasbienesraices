@@ -22,6 +22,7 @@ export function PublicProfileCard() {
   if (!profile?.eligible || !profile.username || !me) return null;
 
   const url = `${origin}/${profile.username}`;
+  const avatar = me.photoUrl || me.avatarUrl;
   const shown = url.replace(/^https?:\/\/(www\.)?/, "");
 
   const copy = async () => {
@@ -40,10 +41,10 @@ export function PublicProfileCard() {
       className="mt-6 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
-        {me.avatarUrl ? (
+        {avatar ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={clerkAvatarSrc(me.avatarUrl, 128)}
+            src={clerkAvatarSrc(avatar, 128)}
             alt=""
             className="size-14 shrink-0 rounded-full object-cover"
           />

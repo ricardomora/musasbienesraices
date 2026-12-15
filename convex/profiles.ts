@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { userAvatarUrl } from "./lib/avatar";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
@@ -73,7 +74,7 @@ export const getByUsername = query({
       redirectTo: null,
       username,
       name: user.name ?? username,
-      avatarUrl: user.avatarUrl,
+      avatarUrl: userAvatarUrl(user),
       bio: user.bio,
       zone: user.zone,
       yearsExperience: user.yearsExperience,
@@ -94,7 +95,7 @@ export const getByUsername = query({
       listings: published.map((l) => ({
         ...l,
         ownerName: user.name ?? username,
-        ownerAvatarUrl: user.avatarUrl,
+        ownerAvatarUrl: userAvatarUrl(user),
         ownerRealtorVerified: realtorVerified,
         ownerIsMusa: user.isMusa === true,
         ownerUsername: username,
@@ -433,10 +434,15 @@ export const listFeaturedAgents = query({
     for (const l of published) {
       counts.set(l.ownerId, (counts.get(l.ownerId) ?? 0) + 1);
     }
+    // Todas las personas con página pública (/<usuario>), tengan o no inmuebles
+    // publicados: agentes verificados, Musas y admins.
+    const withUsername = await ctx.db
+      .query("users")
+      .withIndex("by_username", (q) => q.gt("username", ""))
+      .collect();
     const agents = [];
-    for (const [ownerId, count] of counts) {
-      const user = await ctx.db.get(ownerId);
-      if (!user?.username) continue;
+    for (const user of withUsername) {
+      if (!user.username) continue;
       if (!(await hasPublicProfile(ctx, user))) continue;
       const verified = await isRealtorPlanActiveForUser(
         ctx,
@@ -446,17 +452,19 @@ export const listFeaturedAgents = query({
       agents.push({
         username: user.username,
         name: user.name ?? user.username,
-        avatarUrl: user.avatarUrl ?? null,
+        avatarUrl: userAvatarUrl(user) ?? null,
         zone: user.zone ?? null,
         isMusa: user.isMusa === true,
         verified,
-        listingCount: count,
+        listingCount: counts.get(user._id) ?? 0,
       });
     }
     return agents
       .sort(
         (a, b) =>
-          Number(b.isMusa) - Number(a.isMusa) || b.listingCount - a.listingCount,
+          Number(b.isMusa) - Number(a.isMusa) ||
+          b.listingCount - a.listingCount ||
+          Number(b.verified) - Number(a.verified),
       )
       .slice(0, 8);
   },
