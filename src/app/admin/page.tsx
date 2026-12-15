@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import { BackendGate } from "@/components/system/backend-gate";
+import { reportReasonLabel } from "@/lib/report-reasons";
 import { AdminUsersLevels } from "@/components/profiles/admin-users-levels";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import {
@@ -200,7 +201,7 @@ function AdminPanel() {
               >
                 <div>
                   <p className="text-foreground">
-                    {r.listingTitle} · {r.reason}
+                    {r.listingTitle} · {reportReasonLabel(r.reason)}
                   </p>
                   {r.details ? (
                     <p className="mt-0.5 text-xs text-muted-foreground">

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -7,6 +7,7 @@ import {
   requireUser,
   uniqueListingSlug,
 } from "./lib";
+import { findDuplicateListing } from "./lib/duplicates";
 import { assertListingImages } from "./lib/listingImages";
 import { operationType, propertyType } from "./lib/propertyTypes";
 import { isRealtorPlanActiveForUser } from "./lib/realtorPlan";
@@ -328,8 +329,40 @@ export const updateListing = mutation({
   },
 });
 
-export const publishListing = mutation({
+/** §10.2: antes de publicar, ¿ya existe este inmueble publicado por otra persona? */
+export const checkDuplicate = query({
   args: { id: v.id("listings") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const listing = await ctx.db.get(args.id);
+    if (!listing || listing.ownerId !== user._id) return null;
+    const dup = await findDuplicateListing(ctx, listing);
+    return dup ? duplicateSummary(dup) : null;
+  },
+});
+
+function duplicateSummary(dup: Doc<"listings">) {
+  return {
+    _id: dup._id,
+    slug: dup.slug,
+    title: dup.title,
+    neighborhood: dup.neighborhood,
+    priceUsd: dup.priceUsd,
+    operationType: dup.operationType ?? "venta",
+    image: dup.images[0] ?? null,
+    status: dup.status,
+  };
+}
+
+export const publishListing = mutation({
+  args: {
+    id: v.id("listings"),
+    /** §10.2: declaración obligatoria al publicar. */
+    representation: v.optional(
+      v.union(v.literal("owner"), v.literal("exclusive_agent")),
+    ),
+    declared: v.optional(v.boolean()),
+  },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const listing = await ctx.db.get(args.id);
@@ -341,11 +374,32 @@ export const publishListing = mutation({
         "Completa fotos, pin en el mapa, precio, condominio (0 si no aplica), m² y descripción (mín. 40 caracteres) antes de publicar.",
       );
     }
+    if (!args.declared || !args.representation) {
+      throw new Error(
+        "Confirma que eres el propietario o que tienes la exclusiva autorizada.",
+      );
+    }
+    const expected =
+      user.accountKind === "realtor" ? "exclusive_agent" : "owner";
+    if (args.representation !== expected) {
+      throw new Error("La declaración no corresponde a tu tipo de cuenta.");
+    }
+    const dup = await findDuplicateListing(ctx, listing);
+    if (dup) {
+      throw new ConvexError({
+        code: "DUPLICATE",
+        message: "Este inmueble ya está publicado en Musas.",
+        listing: duplicateSummary(dup),
+      });
+    }
+    const now = Date.now();
     await ctx.db.patch(args.id, {
       status: "published",
       // Soft trust: visible now; admin can later mark musas_reviewed.
       trustBadge: listing.trustBadge ?? "none",
-      updatedAt: Date.now(),
+      representation: args.representation,
+      exclusiveDeclaredAt: now,
+      updatedAt: now,
     });
     return args.id;
   },

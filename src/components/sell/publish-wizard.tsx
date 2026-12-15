@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Star } from "lucide-react";
@@ -106,6 +107,8 @@ export function PublishWizard() {
   const createDraft = useMutation(api.listings.createDraft);
   const updateListing = useMutation(api.listings.updateListing);
   const publishListing = useMutation(api.listings.publishListing);
+  const claimDuplicate = useMutation(api.reports.claimDuplicate);
+  const me = useQuery(api.users.me);
 
   // AuthGate solo monta el asistente en el cliente y con sesión, así que
   // userId ya está disponible en el primer render y se puede leer localStorage.
@@ -118,6 +121,9 @@ export function PublishWizard() {
     restored?.listingId ?? null,
   );
   const [busy, setBusy] = useState(false);
+  // §10.2: declaración obligatoria (propietario o exclusiva) al publicar.
+  const [declared, setDeclared] = useState(false);
+  const [claimed, setClaimed] = useState(false);
   const [mapNonce, setMapNonce] = useState(0);
   const [form, setForm] = useState<WizardForm>(restored?.form ?? EMPTY_FORM);
   const [showRestoredNotice, setShowRestoredNotice] = useState(
@@ -129,6 +135,17 @@ export function PublishWizard() {
     api.listings.getMine,
     listingId ? { id: listingId } : "skip",
   );
+  // §10.2: aviso de duplicado antes de publicar (el servidor lo vuelve a comprobar).
+  const duplicate = useQuery(
+    api.listings.checkDuplicate,
+    step === 3 && listingId ? { id: listingId } : "skip",
+  );
+  const isAgent = me?.accountKind === "realtor";
+  const representation = isAgent ? "exclusive_agent" : "owner";
+  const declarationLabel = isAgent
+    ? "Tengo la exclusiva autorizada por el propietario"
+    : "Soy el propietario";
+
   const draftGone =
     listingId !== null &&
     serverDraft !== undefined &&
@@ -271,11 +288,20 @@ export function PublishWizard() {
     setBusy(true);
     try {
       await updateListing({ id: listingId, images: form.images });
-      await publishListing({ id: listingId });
+      await publishListing({ id: listingId, representation, declared });
       clearSavedWizard(key);
       toast.success("Inmueble publicado");
       router.push("/dashboard/inmuebles");
     } catch (err) {
+      if (err instanceof ConvexError) {
+        const data = err.data as { code?: string; message?: string };
+        toast.error(
+          data.code === "DUPLICATE"
+            ? "Este inmueble ya está publicado en Musas. Puedes reclamarlo abajo."
+            : (data.message ?? "No se pudo publicar"),
+        );
+        return;
+      }
       toast.error(err instanceof Error ? err.message : "No se pudo publicar");
     } finally {
       setBusy(false);
@@ -792,6 +818,84 @@ export function PublishWizard() {
               </ul>
             ) : null}
           </div>
+          {duplicate ? (
+            <div className="space-y-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
+              <p className="font-medium text-foreground">
+                Este inmueble ya está publicado en Musas
+              </p>
+              <p className="text-muted-foreground">
+                Encontramos una ficha de otra persona en el mismo lugar, del
+                mismo tipo y con los mismos m². Para evitar duplicados, no se
+                puede publicar dos veces.
+              </p>
+              <Link
+                href={`/inmuebles/${duplicate.slug}`}
+                target="_blank"
+                className="flex items-center gap-3 rounded-lg border border-border bg-background p-2 hover:border-neon/40"
+              >
+                {duplicate.image ? (
+                  <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-md">
+                    <ListingImage src={duplicate.image} alt="" sizes="80px" />
+                  </span>
+                ) : null}
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-foreground">
+                    {duplicate.title}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {duplicate.neighborhood} · USD{" "}
+                    {duplicate.priceUsd.toLocaleString("es-VE")}
+                    {duplicate.operationType === "alquiler" ? "/mes" : ""}
+                  </span>
+                </span>
+              </Link>
+              {claimed ? (
+                <p className="text-emerald-700 dark:text-emerald-300">
+                  Recibimos tu reclamo. El equipo Musas lo revisará y te
+                  escribirá.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void claimDuplicate({ listingId: duplicate._id })
+                      .then(() => {
+                        setClaimed(true);
+                        toast.success("Reclamo enviado al equipo Musas");
+                      })
+                      .catch((e) =>
+                        toast.error(e instanceof Error ? e.message : "Error"),
+                      )
+                      .finally(() => setBusy(false));
+                  }}
+                  className="interactive-surface inline-flex h-10 items-center rounded-full border border-amber-600/60 px-4 text-sm font-medium text-amber-800 hover:bg-amber-500/15 dark:text-amber-200"
+                >
+                  Reclamar este inmueble
+                </button>
+              )}
+            </div>
+          ) : null}
+          <label className="flex items-start gap-3 rounded-xl border border-border p-4 text-sm">
+            <input
+              type="checkbox"
+              checked={declared}
+              onChange={(e) => setDeclared(e.target.checked)}
+              className="mt-0.5 size-4 accent-[color:var(--neon)]"
+            />
+            <span>
+              <span className="font-medium text-foreground">
+                {declarationLabel}
+              </span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                {isAgent
+                  ? "La ficha mostrará «Exclusiva · Representado por» tu perfil."
+                  : "La ficha mostrará «Publicado por su propietario»."}{" "}
+                Obligatorio para publicar.
+              </span>
+            </span>
+          </label>
           <div className="flex gap-3">
             <button
               type="button"
@@ -802,7 +906,9 @@ export function PublishWizard() {
             </button>
             <button
               type="button"
-              disabled={busy || form.images.length < 1}
+              disabled={
+                busy || form.images.length < 1 || !declared || !!duplicate
+              }
               onClick={() => void publish()}
               className="interactive-surface h-11 rounded-full bg-neon px-6 text-sm font-semibold text-primary-foreground disabled:opacity-40"
             >

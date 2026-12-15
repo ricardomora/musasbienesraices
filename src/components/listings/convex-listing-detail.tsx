@@ -240,7 +240,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                     href={`/${listing.ownerUsername}`}
                     className="block truncate text-xs text-muted-foreground hover:text-neon"
                   >
-                    Representado por @{listing.ownerUsername}
+                    @{listing.ownerUsername} · ver perfil
                   </Link>
                 ) : null}
               </div>
@@ -268,6 +268,30 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                 ) : null}
             </div>
           </div>
+        ) : null}
+        {listing.representation === "exclusive_agent" ? (
+          <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-foreground">
+            <ShieldCheck className="size-4 text-neon" aria-hidden />
+            <span className="font-medium">Exclusiva</span>
+            <span className="text-muted-foreground">·</span>
+            {listing.ownerUsername ? (
+              <Link
+                href={`/${listing.ownerUsername}`}
+                className="text-muted-foreground hover:text-neon"
+              >
+                Representado por @{listing.ownerUsername}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground">
+                Representado por {listing.ownerName ?? "su agente"}
+              </span>
+            )}
+          </p>
+        ) : listing.representation === "owner" ? (
+          <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Check className="size-4 text-neon" aria-hidden />
+            Publicado por su propietario
+          </p>
         ) : null}
         <p className="mt-4 text-muted-foreground">{listing.description}</p>
         <p className="mt-4 text-2xl font-semibold text-foreground">
