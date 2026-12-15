@@ -158,13 +158,13 @@ function MeetTheMusas() {
           {agents.map((a) => (
             <li key={a.username} className="w-[132px] shrink-0 snap-start sm:w-auto">
               <Link href={`/${a.username}`} className="group block">
-                <div className="relative h-[170px] overflow-hidden rounded-[18px] bg-[#f7efe1] sm:h-[260px] dark:bg-card">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-[18px] bg-[#f7efe1] dark:bg-card">
                   {a.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={clerkAvatarSrc(a.avatarUrl, 512)}
                       alt=""
-                      className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+                      className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
                     />
                   ) : (
                     <span className="flex size-full items-center justify-center font-[family-name:var(--font-bricolage)] text-5xl font-bold text-[#75152e] dark:text-white">

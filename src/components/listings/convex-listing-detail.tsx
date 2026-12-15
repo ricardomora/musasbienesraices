@@ -218,7 +218,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                 <img
                   src={clerkAvatarSrc(listing.ownerAvatarUrl, 96)}
                   alt=""
-                  className="size-12 shrink-0 rounded-full border border-primary/20 object-cover"
+                  className="size-12 shrink-0 rounded-full border border-primary/20 object-cover object-top"
                 />
               ) : (
                 <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-secondary text-base font-semibold text-primary">

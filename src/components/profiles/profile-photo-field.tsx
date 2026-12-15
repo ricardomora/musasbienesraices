@@ -44,7 +44,7 @@ export function ProfilePhotoField() {
           <img
             src={clerkAvatarSrc(shown, 160)}
             alt="Tu foto de perfil"
-            className="size-full object-cover"
+            className="size-full object-cover object-top"
           />
         ) : (
           <span className="flex size-full items-center justify-center text-xl font-semibold text-foreground">
@@ -82,7 +82,7 @@ export function ProfilePhotoField() {
         <p className="text-xs text-muted-foreground">
           {me.photoUrl
             ? "Es la foto que ven en tu perfil, tus fichas y en Conoce a las Musas."
-            : "Ahora usamos la foto de tu cuenta de acceso. Sube una de frente, con buena luz; la recortamos en cuadrado."}
+            : "Ahora usamos la foto de tu cuenta de acceso. Sube una de frente, con buena luz. Se guarda completa."}
         </p>
       </div>
       <input

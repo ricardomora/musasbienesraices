@@ -46,7 +46,7 @@ export function PublicProfileCard() {
           <img
             src={clerkAvatarSrc(avatar, 128)}
             alt=""
-            className="size-14 shrink-0 rounded-full object-cover"
+            className="size-14 shrink-0 rounded-full object-cover object-top"
           />
         ) : (
           <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-muted text-xl font-semibold text-foreground">

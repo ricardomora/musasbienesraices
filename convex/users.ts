@@ -216,3 +216,21 @@ export const removeProfilePhoto = mutation({
     return { previousKey: user.photoKey ?? null };
   },
 });
+
+/** Solo operaciones (CLI `convex run`): poner la foto de perfil de un asesor por su usuario. */
+export const adminSetProfilePhotoByUsername = internalMutation({
+  args: { username: v.string(), url: v.string(), key: v.optional(v.string()) },
+  handler: async (ctx, { username, url, key }) => {
+    const clean = url.trim();
+    if (clean.startsWith("/") || !isAllowedListingImageUrl(clean)) {
+      throw new Error("URL de foto no permitida (debe ser de UploadThing).");
+    }
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_username", (q) => q.eq("username", username.trim().toLowerCase()))
+      .unique();
+    if (!user) throw new Error(`No existe el usuario @${username}`);
+    await ctx.db.patch(user._id, { photoUrl: clean, photoKey: key?.trim() || undefined });
+    return { userId: user._id, name: user.name ?? null };
+  },
+});

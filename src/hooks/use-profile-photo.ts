@@ -5,7 +5,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
-import { squareAvatarImage } from "@/lib/compress-image";
+import { profilePhotoImage } from "@/lib/compress-image";
 import { uploadThingFileUrl, useUploadThing } from "@/lib/uploadthing";
 
 /** Subir / quitar la foto de perfil propia (UploadThing + Convex). */
@@ -30,8 +30,8 @@ export function useProfilePhoto() {
     try {
       // Clerk no renueva la sesión en un POST: renovamos antes de subir.
       await getToken({ skipCache: true }).catch(() => null);
-      const square = await squareAvatarImage(file);
-      const res = await startUpload([square]);
+      const photo = await profilePhotoImage(file);
+      const res = await startUpload([photo]);
       const first = res?.[0];
       const url = first ? uploadThingFileUrl(first) : null;
       if (!url) {

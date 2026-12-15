@@ -270,7 +270,7 @@ export function ListingCard({
                 <img
                   src={clerkAvatarSrc(listing.ownerAvatarUrl)}
                   alt=""
-                  className="size-10 rounded-full object-cover"
+                  className="size-10 rounded-full object-cover object-top"
                 />
               ) : (
                 <span className="inline-flex size-10 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground">

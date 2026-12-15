@@ -64,49 +64,36 @@ export function compressImages(files: File[]): Promise<File[]> {
   return Promise.all(files.map(compressImage));
 }
 
-export const AVATAR_SIDE = 512;
-
-/** Cuadrado centrado más grande que cabe en la imagen (recorte para fotos de perfil). */
-export function centerSquare(
-  width: number,
-  height: number,
-): { sx: number; sy: number; side: number } {
-  const side = Math.min(width, height);
-  return {
-    sx: Math.round((width - side) / 2),
-    sy: Math.round((height - side) / 2),
-    side,
-  };
-}
+export const PROFILE_PHOTO_MAX_SIDE = 1200;
 
 /**
- * Foto de perfil: recorte cuadrado centrado y reducida a 512 px (JPEG).
- * Si el navegador no puede procesarla, devuelve el archivo original.
+ * Foto de perfil: la foto completa (sin recortar), reducida a 1200 px por el
+ * lado largo. Los avatares redondos la encuadran con object-cover arriba.
  */
-export async function squareAvatarImage(
-  file: File,
-  size: number = AVATAR_SIDE,
-): Promise<File> {
+export async function profilePhotoImage(file: File): Promise<File> {
   if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
   if (typeof createImageBitmap !== "function") return file;
   try {
     const bitmap = await createImageBitmap(file, {
       imageOrientation: "from-image",
     });
-    const { sx, sy, side } = centerSquare(bitmap.width, bitmap.height);
-    const out = Math.min(size, side);
+    const { width, height } = fitWithin(
+      bitmap.width,
+      bitmap.height,
+      PROFILE_PHOTO_MAX_SIDE,
+    );
     const canvas = document.createElement("canvas");
-    canvas.width = out;
-    canvas.height = out;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       bitmap.close();
       return file;
     }
-    ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, out, out);
+    ctx.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.85),
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
     );
     if (!blob) return file;
     return new File([blob], renamedJpeg(file.name), {

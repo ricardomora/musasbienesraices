@@ -138,17 +138,17 @@ export function ProfileView({ username }: { username: string }) {
               {profile.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={clerkAvatarSrc(profile.avatarUrl, 192)}
-                  alt=""
+                  src={clerkAvatarSrc(profile.avatarUrl, 480)}
+                  alt={`Foto de ${profile.name}`}
                   className={cn(
-                    "size-24 shrink-0 rounded-full object-cover",
+                    "aspect-[4/5] w-32 shrink-0 rounded-2xl object-cover object-top sm:w-40",
                     profile.isMusa
                       ? "ring-2 ring-[color:var(--realtor-amber)] ring-offset-2 ring-offset-background"
                       : "border border-border",
                   )}
                 />
               ) : (
-                <span className="inline-flex size-24 shrink-0 items-center justify-center rounded-full bg-muted text-3xl font-semibold text-foreground">
+                <span className="inline-flex aspect-[4/5] w-32 shrink-0 items-center justify-center rounded-2xl bg-muted text-4xl font-semibold text-foreground sm:w-40">
                   {profile.name.slice(0, 1).toUpperCase()}
                 </span>
               )}
