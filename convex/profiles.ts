@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
 import {
@@ -347,5 +347,24 @@ export const setProfileReportStatus = mutation({
     await requireAdmin(ctx);
     await ctx.db.patch(args.id, { status: args.status });
     return args.id;
+  },
+});
+
+/**
+ * Una sola vez al lanzar el paso 2: asigna usuario a quienes ya tienen página
+ * (agente con plan activo, Musa o admin). No marca Musas ni agrega cursos.
+ */
+export const backfillUsernames = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+    const assigned: string[] = [];
+    for (const u of users) {
+      if (u.username) continue;
+      if (!(await hasPublicProfile(ctx, u))) continue;
+      const username = await ensureUsername(ctx, u._id);
+      if (username) assigned.push(username);
+    }
+    return assigned;
   },
 });
