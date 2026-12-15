@@ -57,6 +57,8 @@ export default defineSchema({
     cityId: v.optional(v.string()),
     /** Paso 2: página pública /<username> (agentes verificados, Musas y admins). */
     username: v.optional(v.string()),
+    /** true si la persona lo eligió a mano; si no, se recalcula solo. */
+    usernameIsCustom: v.optional(v.boolean()),
     bio: v.optional(v.string()),
     /** Zona donde trabaja (texto libre). */
     zone: v.optional(v.string()),
@@ -233,6 +235,13 @@ export default defineSchema({
     toUsd: v.number(),
     changedAt: v.number(),
   }).index("by_listing", ["listingId"]),
+
+  /** Usuarios anteriores → redirigen al actual (/viejo → /nuevo). */
+  usernameAliases: defineTable({
+    alias: v.string(),
+    userId: v.id("users"),
+    createdAt: v.number(),
+  }).index("by_alias", ["alias"]),
 
   /** Paso 2: reportes de perfiles públicos (hermana de listingReports). */
   profileReports: defineTable({

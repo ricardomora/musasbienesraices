@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { useAuth, SignInButton } from "@clerk/nextjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Award,
   BedDouble,
@@ -55,8 +56,13 @@ export function ProfileView({ username }: { username: string }) {
   const [showReport, setShowReport] = useState(false);
   const [reason, setReason] = useState<ProfileReportReason>("no_es_agente");
   const [details, setDetails] = useState("");
+  const router = useRouter();
+  const redirectTo = profile?.redirectTo ?? null;
+  useEffect(() => {
+    if (redirectTo) router.replace(`/${redirectTo}`);
+  }, [redirectTo, router]);
 
-  if (profile === undefined) {
+  if (profile === undefined || (profile !== null && profile.redirectTo !== null)) {
     return (
       <AppChrome>
         <main className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
@@ -78,6 +84,7 @@ export function ProfileView({ username }: { username: string }) {
     );
   }
 
+  if (profile.redirectTo !== null) return null;
   const wa = profile.contactPhone ? whatsappHref(profile.contactPhone) : null;
   const ig = profile.contactInstagram
     ? instagramHref(profile.contactInstagram)
