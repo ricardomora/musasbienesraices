@@ -1,21 +1,9 @@
 import { createClerkClient } from "@clerk/backend";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
+import { authorizedParties } from "@/lib/authorized-parties";
 
 const f = createUploadthing();
-
-function authorizedParties(): string[] {
-  const parties = new Set([
-    "http://127.0.0.1:4321",
-    "http://localhost:4321",
-    "http://0.0.0.0:4321",
-    "https://www.musasbienesraices.com",
-    "https://musasbienesraices.com",
-  ]);
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  if (site) parties.add(site);
-  return [...parties];
-}
 
 /** Clerk session without clerkMiddleware (hangs under Next 16 proxy). */
 async function requireClerkUserId(req: Request) {

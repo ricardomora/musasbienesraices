@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Link from "next/link";
 import { useState, type MouseEvent } from "react";
 import {
   Bath,
@@ -24,9 +24,11 @@ import {
   type PropertyType,
 } from "@/data/listings";
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
+import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
+import { LevelBadge } from "@/components/profiles/musa-badge";
 import { ListingsMapLazy } from "@/components/explore/listings-map-lazy";
-import { instagramHref } from "@/lib/clerk-redirect";
+import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
 import { cn } from "@/lib/utils";
 
 function whatsappHref(raw: string) {
@@ -53,9 +55,12 @@ function listingGallery(listing: Listing): string[] {
 function ListingCardGallery({
   listing,
   onOpen,
+  preload = false,
 }: {
   listing: Listing;
   onOpen: () => void;
+  /** First card in the grid: likely LCP on mobile. */
+  preload?: boolean;
 }) {
   const photos = listingGallery(listing);
   const [index, setIndex] = useState(0);
@@ -78,13 +83,12 @@ function ListingCardGallery({
         onClick={onOpen}
         className="absolute inset-0 z-0"
       >
-        <Image
+        <ListingImage
           src={current}
           alt={listing.alt}
-          fill
-          className="object-cover transition duration-500 ease-out hover:scale-[1.03]"
-          sizes="(max-width: 768px) 100vw, 33vw"
-          unoptimized={current.startsWith("http")}
+          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+          preload={preload && safeIndex === 0}
+          className="transition-[opacity,transform] hover:scale-[1.03]"
         />
       </button>
 
@@ -302,11 +306,13 @@ export function ListingsGrid({
           </div>
         ) : (
           <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {listings.map((listing) => {
+            {listings.map((listing, listingIndex) => {
               const liked = isFavorite(listing.id);
               const isAlquiler = listingOperation(listing) === "alquiler";
               const opLabel = isAlquiler ? "En alquiler" : "En venta";
               const realtorVerified = listing.ownerRealtorVerified === true;
+              const isMusa = listing.ownerIsMusa === true;
+              const showAgent = realtorVerified || isMusa;
               const contactNumber =
                 listing.contactWhatsapp?.trim() ||
                 listing.ownerContactPhone?.trim() ||
@@ -332,7 +338,7 @@ export function ListingsGrid({
                   }}
                   className={cn(
                     "interactive-surface relative cursor-pointer overflow-hidden rounded-2xl bg-card p-3 transition",
-                    realtorVerified
+                    showAgent
                       ? "border border-neon/70 shadow-[0_0_24px_color-mix(in_srgb,var(--neon)_12%,transparent)] hover:border-neon"
                       : "border border-border hover:border-neon/35",
                   )}
@@ -341,11 +347,14 @@ export function ListingsGrid({
                     <ListingCardGallery
                       listing={listing}
                       onOpen={() => onSelectListing(listing)}
+                      preload={listingIndex === 0}
                     />
 
                     <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[75%] flex-wrap gap-1.5">
                       <ListingTrustBadge trustBadge={listing.trustBadge} />
-                      {realtorVerified ? (
+                      {isMusa ? (
+                        <LevelBadge isMusa variant="overlay" />
+                      ) : realtorVerified ? (
                         <span className="inline-flex items-center rounded-full border border-[color:var(--realtor-amber)] bg-ink/80 px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-[color:var(--realtor-amber)] uppercase backdrop-blur-md">
                           Realtor calificado
                         </span>
@@ -428,7 +437,7 @@ export function ListingsGrid({
                     </div>
                   </div>
 
-                  {realtorVerified ? (
+                  {showAgent ? (
                     <div
                       className="mt-2 flex items-center gap-3 border-t border-border/80 px-1.5 pt-3 pb-1"
                       onClick={(e) => e.stopPropagation()}
@@ -438,7 +447,7 @@ export function ListingsGrid({
                         {listing.ownerAvatarUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={listing.ownerAvatarUrl}
+                            src={clerkAvatarSrc(listing.ownerAvatarUrl)}
                             alt=""
                             className="size-10 rounded-full object-cover"
                           />
@@ -452,11 +461,24 @@ export function ListingsGrid({
                         </span>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {listing.ownerName ?? "Agente Musas"}
-                        </p>
+                        {listing.ownerUsername ? (
+                          <Link
+                            href={`/${listing.ownerUsername}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="block truncate text-sm font-semibold text-foreground hover:text-neon"
+                          >
+                            {listing.ownerName ?? "Agente Musas"}
+                          </Link>
+                        ) : (
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {listing.ownerName ?? "Agente Musas"}
+                          </p>
+                        )}
                         <p className="text-xs text-muted-foreground">
-                          Realtor Calificado
+                          {isMusa ? "Musa ✦" : "Realtor Calificado"}
+                          {listing.ownerUsername
+                            ? ` · @${listing.ownerUsername}`
+                            : ""}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">

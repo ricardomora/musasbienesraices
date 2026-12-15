@@ -1,18 +1,6 @@
 import { createClerkClient } from "@clerk/backend";
 import { convexSiteUrl } from "@/lib/convex-site";
-
-function authorizedParties(): string[] {
-  const parties = new Set([
-    "http://127.0.0.1:4321",
-    "http://localhost:4321",
-    "http://0.0.0.0:4321",
-    "https://www.musasbienesraices.com",
-    "https://musasbienesraices.com",
-  ]);
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  if (site) parties.add(site);
-  return [...parties];
-}
+import { authorizedParties } from "@/lib/authorized-parties";
 
 /**
  * Sync Clerk profile → Convex with real email (JWT template may omit email).

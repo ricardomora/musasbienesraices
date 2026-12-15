@@ -1,8 +1,15 @@
 import type { NextConfig } from "next";
 
+// Solo desarrollo: IP del Mac en la red local (p. ej. 192.168.1.20) para abrir
+// el servidor de `npm run dev:lan` desde un teléfono en la misma wifi.
+const devLanHost = process.env.DEV_LAN_HOST?.trim();
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  allowedDevOrigins: ["127.0.0.1", "localhost"],
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "localhost",
+    ...(devLanHost ? [devLanHost] : []),
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   images: {

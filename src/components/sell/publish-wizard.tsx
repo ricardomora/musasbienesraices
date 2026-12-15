@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Star } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { ListingImage } from "@/components/listings/listing-image";
 import { CITIES } from "@/data/cities";
 import type { LatLng } from "@/data/geo";
 import { LocationPickerLazy } from "@/components/explore/location-picker-lazy";
@@ -22,38 +25,167 @@ import {
   type PropertyType,
 } from "@/lib/property-types";
 
+const EMPTY_FORM = {
+  title: "",
+  type: "apartamentos" as PropertyType,
+  operationType: "venta" as "venta" | "alquiler",
+  cityId: "caracas",
+  neighborhood: "",
+  priceUsd: "",
+  administrationUsd: "",
+  // Vacíos: el "3"/"2" que se ve es solo placeholder. Con un valor real por
+  // defecto, al tocar el campo y escribir "1" quedaba "21".
+  beds: "",
+  baths: "",
+  areaM2: "",
+  lotM2: "",
+  description: "",
+  features: "",
+  contactWhatsapp: "",
+  showWhatsapp: false,
+  contactInstagram: "",
+  showInstagram: false,
+  lat: null as number | null,
+  lng: null as number | null,
+  images: [] as string[],
+};
+
+type WizardForm = typeof EMPTY_FORM;
+
+type SavedWizard = {
+  step: number;
+  listingId: Id<"listings"> | null;
+  form: WizardForm;
+  savedAt: number;
+};
+
+/** El asistente se guarda en el navegador para sobrevivir a una recarga. */
+const STORAGE_PREFIX = "musas.publishWizard.v1:";
+const STORAGE_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 14;
+
+function storageKey(userId: string | null | undefined): string | null {
+  return userId ? `${STORAGE_PREFIX}${userId}` : null;
+}
+
+function readSavedWizard(key: string | null): SavedWizard | null {
+  if (!key || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as SavedWizard;
+    if (Date.now() - saved.savedAt > STORAGE_MAX_AGE_MS) return null;
+    if (![1, 2, 3].includes(saved.step)) return null;
+    return { ...saved, form: { ...EMPTY_FORM, ...saved.form } };
+  } catch {
+    return null;
+  }
+}
+
+function clearSavedWizard(key: string | null) {
+  if (!key) return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Hay algo que valga la pena recuperar (no solo el formulario vacío). */
+function hasProgress(saved: SavedWizard | null): saved is SavedWizard {
+  if (!saved) return false;
+  return (
+    saved.listingId !== null ||
+    saved.form.title.trim() !== "" ||
+    saved.form.images.length > 0
+  );
+}
+
 export function PublishWizard() {
   const router = useRouter();
+  const { userId } = useAuth();
+  const key = storageKey(userId);
   const createDraft = useMutation(api.listings.createDraft);
   const updateListing = useMutation(api.listings.updateListing);
   const publishListing = useMutation(api.listings.publishListing);
+  const claimDuplicate = useMutation(api.reports.claimDuplicate);
+  const me = useQuery(api.users.me);
 
-  const [step, setStep] = useState(1);
-  const [listingId, setListingId] = useState<Id<"listings"> | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [mapNonce, setMapNonce] = useState(0);
-  const [form, setForm] = useState({
-    title: "",
-    type: "apartamentos" as PropertyType,
-    operationType: "venta" as "venta" | "alquiler",
-    cityId: "caracas",
-    neighborhood: "",
-    priceUsd: "",
-    administrationUsd: "",
-    beds: "2",
-    baths: "2",
-    areaM2: "",
-    lotM2: "",
-    description: "",
-    features: "",
-    contactWhatsapp: "",
-    showWhatsapp: false,
-    contactInstagram: "",
-    showInstagram: false,
-    lat: null as number | null,
-    lng: null as number | null,
-    images: [] as string[],
+  // AuthGate solo monta el asistente en el cliente y con sesión, así que
+  // userId ya está disponible en el primer render y se puede leer localStorage.
+  const [restored] = useState(() => {
+    const saved = readSavedWizard(key);
+    return hasProgress(saved) ? saved : null;
   });
+  const [step, setStep] = useState(restored?.step ?? 1);
+  const [listingId, setListingId] = useState<Id<"listings"> | null>(
+    restored?.listingId ?? null,
+  );
+  const [busy, setBusy] = useState(false);
+  // §10.2: declaración obligatoria (propietario o exclusiva) al publicar.
+  const [declared, setDeclared] = useState(false);
+  const [claimed, setClaimed] = useState(false);
+  const [mapNonce, setMapNonce] = useState(0);
+  const [form, setForm] = useState<WizardForm>(restored?.form ?? EMPTY_FORM);
+  const [showRestoredNotice, setShowRestoredNotice] = useState(
+    restored !== null,
+  );
+
+  // Si el borrador guardado ya no existe o ya se publicó, no se sigue editando.
+  const serverDraft = useQuery(
+    api.listings.getMine,
+    listingId ? { id: listingId } : "skip",
+  );
+  // §10.2: aviso de duplicado antes de publicar (el servidor lo vuelve a comprobar).
+  const duplicate = useQuery(
+    api.listings.checkDuplicate,
+    step === 3 && listingId ? { id: listingId } : "skip",
+  );
+  const isAgent = me?.accountKind === "realtor";
+  const representation = isAgent ? "exclusive_agent" : "owner";
+  const declarationLabel = isAgent
+    ? "Tengo la exclusiva autorizada por el propietario"
+    : "Soy el propietario";
+
+  const draftGone =
+    listingId !== null &&
+    serverDraft !== undefined &&
+    (serverDraft === null || serverDraft.status !== "draft");
+
+  useEffect(() => {
+    if (!key) return;
+    try {
+      const value: SavedWizard = { step, listingId, form, savedAt: Date.now() };
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* almacenamiento lleno o bloqueado: el asistente sigue funcionando */
+    }
+  }, [key, step, listingId, form]);
+
+  function startOver() {
+    if (listingId && !draftGone) {
+      toast.message("El borrador anterior sigue en Mis inmuebles");
+    }
+    clearSavedWizard(key);
+    setStep(1);
+    setListingId(null);
+    setForm(EMPTY_FORM);
+    setShowRestoredNotice(false);
+    setMapNonce((n) => n + 1);
+  }
+
+  /** Guarda las fotos en el borrador al momento, para no perderlas al recargar. */
+  function persistImages(images: string[]) {
+    if (!listingId || draftGone) return;
+    updateListing({ id: listingId, images }).catch(() => {
+      toast.error("No se pudieron guardar las fotos en el borrador");
+    });
+  }
+
+  function updateImages(next: (prev: string[]) => string[]) {
+    const images = next(form.images);
+    setForm((prev) => ({ ...prev, images }));
+    persistImages(images);
+  }
 
   async function ensureDraft() {
     if (listingId) return listingId;
@@ -82,6 +214,13 @@ export function PublishWizard() {
           ? "Indica la renta mensual en USD"
           : "Indica el precio de venta en USD",
       );
+      return;
+    }
+    if (
+      showsBedsBaths(form.type) &&
+      (form.beds.trim() === "" || form.baths.trim() === "")
+    ) {
+      toast.error("Indica habitaciones y baños (0 si no aplica)");
       return;
     }
     const construction = Number(form.areaM2) || 0;
@@ -149,10 +288,20 @@ export function PublishWizard() {
     setBusy(true);
     try {
       await updateListing({ id: listingId, images: form.images });
-      await publishListing({ id: listingId });
+      await publishListing({ id: listingId, representation, declared });
+      clearSavedWizard(key);
       toast.success("Inmueble publicado");
       router.push("/dashboard/inmuebles");
     } catch (err) {
+      if (err instanceof ConvexError) {
+        const data = err.data as { code?: string; message?: string };
+        toast.error(
+          data.code === "DUPLICATE"
+            ? "Este inmueble ya está publicado en Musas. Puedes reclamarlo abajo."
+            : (data.message ?? "No se pudo publicar"),
+        );
+        return;
+      }
       toast.error(err instanceof Error ? err.message : "No se pudo publicar");
     } finally {
       setBusy(false);
@@ -160,17 +309,11 @@ export function PublishWizard() {
   }
 
   function removeImage(src: string) {
-    setForm((prev) => ({
-      ...prev,
-      images: prev.images.filter((u) => u !== src),
-    }));
+    updateImages((images) => images.filter((u) => u !== src));
   }
 
   function setCoverImage(src: string) {
-    setForm((prev) => {
-      const rest = prev.images.filter((u) => u !== src);
-      return { ...prev, images: [src, ...rest] };
-    });
+    updateImages((images) => [src, ...images.filter((u) => u !== src)]);
     toast.success("Foto principal actualizada");
   }
 
@@ -227,6 +370,48 @@ export function PublishWizard() {
           );
         })}
       </ol>
+
+      {draftGone ? (
+        <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+          <p className="text-foreground">
+            Este borrador ya no está disponible (se publicó o se eliminó).
+          </p>
+          <button
+            type="button"
+            onClick={startOver}
+            className="mt-2 font-medium text-neon hover:underline"
+          >
+            Empezar una publicación nueva
+          </button>
+        </div>
+      ) : showRestoredNotice ? (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neon/40 bg-neon/10 p-4 text-sm">
+          <p className="text-foreground">
+            Recuperamos tu borrador
+            {form.title.trim() ? ` “${form.title.trim()}”` : ""}
+            {form.images.length > 0
+              ? ` con ${form.images.length} foto${form.images.length === 1 ? "" : "s"}`
+              : ""}
+            .
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setShowRestoredNotice(false)}
+              className="font-medium text-neon hover:underline"
+            >
+              Seguir
+            </button>
+            <button
+              type="button"
+              onClick={startOver}
+              className="text-muted-foreground hover:underline"
+            >
+              Empezar de cero
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {step === 1 ? (
         <div className="mt-8 space-y-4">
@@ -402,7 +587,11 @@ export function PublishWizard() {
                 <span className="text-muted-foreground">Habitaciones</span>
                 <input
                   value={form.beds}
-                  onChange={(e) => setForm({ ...form, beds: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, beds: e.target.value.replace(/\D/g, "") })
+                  }
+                  inputMode="numeric"
+                  enterKeyHint="next"
                   placeholder="3"
                   className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
                 />
@@ -411,7 +600,11 @@ export function PublishWizard() {
                 <span className="text-muted-foreground">Baños</span>
                 <input
                   value={form.baths}
-                  onChange={(e) => setForm({ ...form, baths: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, baths: e.target.value.replace(/\D/g, "") })
+                  }
+                  inputMode="numeric"
+                  enterKeyHint="next"
                   placeholder="2"
                   className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
                 />
@@ -579,10 +772,7 @@ export function PublishWizard() {
               <ListingImageUploadButton
                 currentCount={form.images.length}
                 onUploaded={(urls) => {
-                  setForm((prev) => ({
-                    ...prev,
-                    images: [...prev.images, ...urls],
-                  }));
+                  updateImages((images) => [...images, ...urls]);
                 }}
               />
             </div>
@@ -593,12 +783,9 @@ export function PublishWizard() {
                     key={src}
                     className="group relative overflow-hidden rounded-lg border border-border bg-muted/40"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={src}
-                      alt=""
-                      className="mx-auto max-h-56 w-full object-contain"
-                    />
+                    <div className="relative aspect-[4/3] w-full">
+                      <ListingImage src={src} alt="" sizes="(max-width: 640px) 50vw, 240px" fit="contain" />
+                    </div>
                     {index === 0 ? (
                       <span className="absolute left-2 top-2 rounded-full bg-neon px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
                         Principal
@@ -631,6 +818,84 @@ export function PublishWizard() {
               </ul>
             ) : null}
           </div>
+          {duplicate ? (
+            <div className="space-y-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
+              <p className="font-medium text-foreground">
+                Este inmueble ya está publicado en Musas
+              </p>
+              <p className="text-muted-foreground">
+                Encontramos una ficha de otra persona en el mismo lugar, del
+                mismo tipo y con los mismos m². Para evitar duplicados, no se
+                puede publicar dos veces.
+              </p>
+              <Link
+                href={`/inmuebles/${duplicate.slug}`}
+                target="_blank"
+                className="flex items-center gap-3 rounded-lg border border-border bg-background p-2 hover:border-neon/40"
+              >
+                {duplicate.image ? (
+                  <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-md">
+                    <ListingImage src={duplicate.image} alt="" sizes="80px" />
+                  </span>
+                ) : null}
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-foreground">
+                    {duplicate.title}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {duplicate.neighborhood} · USD{" "}
+                    {duplicate.priceUsd.toLocaleString("es-VE")}
+                    {duplicate.operationType === "alquiler" ? "/mes" : ""}
+                  </span>
+                </span>
+              </Link>
+              {claimed ? (
+                <p className="text-emerald-700 dark:text-emerald-300">
+                  Recibimos tu reclamo. El equipo Musas lo revisará y te
+                  escribirá.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    void claimDuplicate({ listingId: duplicate._id })
+                      .then(() => {
+                        setClaimed(true);
+                        toast.success("Reclamo enviado al equipo Musas");
+                      })
+                      .catch((e) =>
+                        toast.error(e instanceof Error ? e.message : "Error"),
+                      )
+                      .finally(() => setBusy(false));
+                  }}
+                  className="interactive-surface inline-flex h-10 items-center rounded-full border border-amber-600/60 px-4 text-sm font-medium text-amber-800 hover:bg-amber-500/15 dark:text-amber-200"
+                >
+                  Reclamar este inmueble
+                </button>
+              )}
+            </div>
+          ) : null}
+          <label className="flex items-start gap-3 rounded-xl border border-border p-4 text-sm">
+            <input
+              type="checkbox"
+              checked={declared}
+              onChange={(e) => setDeclared(e.target.checked)}
+              className="mt-0.5 size-4 accent-[color:var(--neon)]"
+            />
+            <span>
+              <span className="font-medium text-foreground">
+                {declarationLabel}
+              </span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                {isAgent
+                  ? "La ficha mostrará «Exclusiva · Representado por» tu perfil."
+                  : "La ficha mostrará «Publicado por su propietario»."}{" "}
+                Obligatorio para publicar.
+              </span>
+            </span>
+          </label>
           <div className="flex gap-3">
             <button
               type="button"
@@ -641,7 +906,9 @@ export function PublishWizard() {
             </button>
             <button
               type="button"
-              disabled={busy || form.images.length < 1}
+              disabled={
+                busy || form.images.length < 1 || !declared || !!duplicate
+              }
               onClick={() => void publish()}
               className="interactive-surface h-11 rounded-full bg-neon px-6 text-sm font-semibold text-primary-foreground disabled:opacity-40"
             >

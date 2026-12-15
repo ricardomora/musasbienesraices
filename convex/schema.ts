@@ -55,11 +55,26 @@ export default defineSchema({
     /** Handle or URL — shown on fichas when listing has no override. */
     contactInstagram: v.optional(v.string()),
     cityId: v.optional(v.string()),
+    /** Paso 2: página pública /<username> (agentes verificados, Musas y admins). */
+    username: v.optional(v.string()),
+    bio: v.optional(v.string()),
+    /** Zona donde trabaja (texto libre). */
+    zone: v.optional(v.string()),
+    yearsExperience: v.optional(v.number()),
+    /** Nivel Musa: lo marca el admin. */
+    isMusa: v.optional(v.boolean()),
+    musaCertifiedAt: v.optional(v.number()),
+    musaCertifiedBy: v.optional(v.id("users")),
+    /** Formación: la registra el admin a mano. */
+    courses: v.optional(
+      v.array(v.object({ name: v.string(), completedAt: v.number() })),
+    ),
     createdAt: v.number(),
   })
     .index("by_clerkId", ["clerkId"])
     .index("by_email", ["email"])
-    .index("by_accountKind", ["accountKind"]),
+    .index("by_accountKind", ["accountKind"])
+    .index("by_username", ["username"]),
 
   listings: defineTable({
     ownerId: v.id("users"),
@@ -102,6 +117,11 @@ export default defineSchema({
     /** Monto de cierre USD cuando status = sold. */
     soldPriceUsd: v.optional(v.number()),
     statusChangedAt: v.optional(v.number()),
+    /** Paso 2 (§10.2): quién representa el inmueble, declarado al publicar. */
+    representation: v.optional(
+      v.union(v.literal("owner"), v.literal("exclusive_agent")),
+    ),
+    exclusiveDeclaredAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -204,5 +224,29 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_listing", ["listingId"])
+    .index("by_status", ["status"]),
+
+  /** Paso 2 (§10.3): historial de precio de cada ficha. */
+  priceChanges: defineTable({
+    listingId: v.id("listings"),
+    fromUsd: v.number(),
+    toUsd: v.number(),
+    changedAt: v.number(),
+  }).index("by_listing", ["listingId"]),
+
+  /** Paso 2: reportes de perfiles públicos (hermana de listingReports). */
+  profileReports: defineTable({
+    profileUserId: v.id("users"),
+    reporterId: v.id("users"),
+    reason: v.string(),
+    details: v.optional(v.string()),
+    status: v.union(
+      v.literal("open"),
+      v.literal("reviewed"),
+      v.literal("dismissed"),
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_profile", ["profileUserId"])
     .index("by_status", ["status"]),
 });
