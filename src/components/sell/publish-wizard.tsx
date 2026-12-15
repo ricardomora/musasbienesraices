@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Star } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
@@ -23,38 +24,149 @@ import {
   type PropertyType,
 } from "@/lib/property-types";
 
+const EMPTY_FORM = {
+  title: "",
+  type: "apartamentos" as PropertyType,
+  operationType: "venta" as "venta" | "alquiler",
+  cityId: "caracas",
+  neighborhood: "",
+  priceUsd: "",
+  administrationUsd: "",
+  beds: "2",
+  baths: "2",
+  areaM2: "",
+  lotM2: "",
+  description: "",
+  features: "",
+  contactWhatsapp: "",
+  showWhatsapp: false,
+  contactInstagram: "",
+  showInstagram: false,
+  lat: null as number | null,
+  lng: null as number | null,
+  images: [] as string[],
+};
+
+type WizardForm = typeof EMPTY_FORM;
+
+type SavedWizard = {
+  step: number;
+  listingId: Id<"listings"> | null;
+  form: WizardForm;
+  savedAt: number;
+};
+
+/** El asistente se guarda en el navegador para sobrevivir a una recarga. */
+const STORAGE_PREFIX = "musas.publishWizard.v1:";
+const STORAGE_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 14;
+
+function storageKey(userId: string | null | undefined): string | null {
+  return userId ? `${STORAGE_PREFIX}${userId}` : null;
+}
+
+function readSavedWizard(key: string | null): SavedWizard | null {
+  if (!key || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as SavedWizard;
+    if (Date.now() - saved.savedAt > STORAGE_MAX_AGE_MS) return null;
+    if (![1, 2, 3].includes(saved.step)) return null;
+    return { ...saved, form: { ...EMPTY_FORM, ...saved.form } };
+  } catch {
+    return null;
+  }
+}
+
+function clearSavedWizard(key: string | null) {
+  if (!key) return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Hay algo que valga la pena recuperar (no solo el formulario vacío). */
+function hasProgress(saved: SavedWizard | null): saved is SavedWizard {
+  if (!saved) return false;
+  return (
+    saved.listingId !== null ||
+    saved.form.title.trim() !== "" ||
+    saved.form.images.length > 0
+  );
+}
+
 export function PublishWizard() {
   const router = useRouter();
+  const { userId } = useAuth();
+  const key = storageKey(userId);
   const createDraft = useMutation(api.listings.createDraft);
   const updateListing = useMutation(api.listings.updateListing);
   const publishListing = useMutation(api.listings.publishListing);
 
-  const [step, setStep] = useState(1);
-  const [listingId, setListingId] = useState<Id<"listings"> | null>(null);
+  // AuthGate solo monta el asistente en el cliente y con sesión, así que
+  // userId ya está disponible en el primer render y se puede leer localStorage.
+  const [restored] = useState(() => {
+    const saved = readSavedWizard(key);
+    return hasProgress(saved) ? saved : null;
+  });
+  const [step, setStep] = useState(restored?.step ?? 1);
+  const [listingId, setListingId] = useState<Id<"listings"> | null>(
+    restored?.listingId ?? null,
+  );
   const [busy, setBusy] = useState(false);
   const [mapNonce, setMapNonce] = useState(0);
-  const [form, setForm] = useState({
-    title: "",
-    type: "apartamentos" as PropertyType,
-    operationType: "venta" as "venta" | "alquiler",
-    cityId: "caracas",
-    neighborhood: "",
-    priceUsd: "",
-    administrationUsd: "",
-    beds: "2",
-    baths: "2",
-    areaM2: "",
-    lotM2: "",
-    description: "",
-    features: "",
-    contactWhatsapp: "",
-    showWhatsapp: false,
-    contactInstagram: "",
-    showInstagram: false,
-    lat: null as number | null,
-    lng: null as number | null,
-    images: [] as string[],
-  });
+  const [form, setForm] = useState<WizardForm>(restored?.form ?? EMPTY_FORM);
+  const [showRestoredNotice, setShowRestoredNotice] = useState(
+    restored !== null,
+  );
+
+  // Si el borrador guardado ya no existe o ya se publicó, no se sigue editando.
+  const serverDraft = useQuery(
+    api.listings.getMine,
+    listingId ? { id: listingId } : "skip",
+  );
+  const draftGone =
+    listingId !== null &&
+    serverDraft !== undefined &&
+    (serverDraft === null || serverDraft.status !== "draft");
+
+  useEffect(() => {
+    if (!key) return;
+    try {
+      const value: SavedWizard = { step, listingId, form, savedAt: Date.now() };
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* almacenamiento lleno o bloqueado: el asistente sigue funcionando */
+    }
+  }, [key, step, listingId, form]);
+
+  function startOver() {
+    if (listingId && !draftGone) {
+      toast.message("El borrador anterior sigue en Mis inmuebles");
+    }
+    clearSavedWizard(key);
+    setStep(1);
+    setListingId(null);
+    setForm(EMPTY_FORM);
+    setShowRestoredNotice(false);
+    setMapNonce((n) => n + 1);
+  }
+
+  /** Guarda las fotos en el borrador al momento, para no perderlas al recargar. */
+  function persistImages(images: string[]) {
+    if (!listingId || draftGone) return;
+    updateListing({ id: listingId, images }).catch(() => {
+      toast.error("No se pudieron guardar las fotos en el borrador");
+    });
+  }
+
+  function updateImages(next: (prev: string[]) => string[]) {
+    const images = next(form.images);
+    setForm((prev) => ({ ...prev, images }));
+    persistImages(images);
+  }
 
   async function ensureDraft() {
     if (listingId) return listingId;
@@ -151,6 +263,7 @@ export function PublishWizard() {
     try {
       await updateListing({ id: listingId, images: form.images });
       await publishListing({ id: listingId });
+      clearSavedWizard(key);
       toast.success("Inmueble publicado");
       router.push("/dashboard/inmuebles");
     } catch (err) {
@@ -161,17 +274,11 @@ export function PublishWizard() {
   }
 
   function removeImage(src: string) {
-    setForm((prev) => ({
-      ...prev,
-      images: prev.images.filter((u) => u !== src),
-    }));
+    updateImages((images) => images.filter((u) => u !== src));
   }
 
   function setCoverImage(src: string) {
-    setForm((prev) => {
-      const rest = prev.images.filter((u) => u !== src);
-      return { ...prev, images: [src, ...rest] };
-    });
+    updateImages((images) => [src, ...images.filter((u) => u !== src)]);
     toast.success("Foto principal actualizada");
   }
 
@@ -228,6 +335,48 @@ export function PublishWizard() {
           );
         })}
       </ol>
+
+      {draftGone ? (
+        <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+          <p className="text-foreground">
+            Este borrador ya no está disponible (se publicó o se eliminó).
+          </p>
+          <button
+            type="button"
+            onClick={startOver}
+            className="mt-2 font-medium text-neon hover:underline"
+          >
+            Empezar una publicación nueva
+          </button>
+        </div>
+      ) : showRestoredNotice ? (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neon/40 bg-neon/10 p-4 text-sm">
+          <p className="text-foreground">
+            Recuperamos tu borrador
+            {form.title.trim() ? ` “${form.title.trim()}”` : ""}
+            {form.images.length > 0
+              ? ` con ${form.images.length} foto${form.images.length === 1 ? "" : "s"}`
+              : ""}
+            .
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setShowRestoredNotice(false)}
+              className="font-medium text-neon hover:underline"
+            >
+              Seguir
+            </button>
+            <button
+              type="button"
+              onClick={startOver}
+              className="text-muted-foreground hover:underline"
+            >
+              Empezar de cero
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {step === 1 ? (
         <div className="mt-8 space-y-4">
@@ -580,10 +729,7 @@ export function PublishWizard() {
               <ListingImageUploadButton
                 currentCount={form.images.length}
                 onUploaded={(urls) => {
-                  setForm((prev) => ({
-                    ...prev,
-                    images: [...prev.images, ...urls],
-                  }));
+                  updateImages((images) => [...images, ...urls]);
                 }}
               />
             </div>
