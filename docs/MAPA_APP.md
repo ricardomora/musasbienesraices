@@ -23,7 +23,7 @@ UploadThing (fotos) · MapTiler (mapa).
 | Favoritos | `convex/favorites.ts` |
 | Webhooks internos (sync de Clerk, limpiar catálogo) | `convex/http.ts`, `src/app/api/clerk/route.ts` |
 | Seed / limpiar datos | `convex/seed.ts` |
-| Panel admin | `src/app/admin/page.tsx`, `src/components/profiles/admin-users-levels.tsx` |
+| Panel admin (menú lateral + subrutas) | `src/app/admin/*`, `src/components/admin/*` (datos compartidos en `use-admin-data.ts`) |
 | Asistente de publicación | `src/components/sell/publish-wizard.tsx` |
 
 ## 2. Rutas y quién las usa
@@ -51,8 +51,10 @@ flowchart LR
     dPref["/dashboard/preferencial"]
   end
   subgraph Admin["Solo rol admin"]
-    admin["/admin"]
+    admin["/admin (resumen)"]
+    adminSub["/admin/reportes · revision · inmuebles · realtors · asesores · preferencial · datos"]
   end
+  admin --> adminSub
 
   home --> buscar --> ficha
   mapa --> ficha
