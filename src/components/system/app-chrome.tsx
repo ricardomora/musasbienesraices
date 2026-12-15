@@ -61,7 +61,7 @@ export function AppChrome({
               overlay ? "text-white/80" : "text-muted-foreground",
             )}
           >
-            <Link href="/#inmuebles" className="hover:text-foreground">
+            <Link href="/buscar" className="hover:text-foreground">
               Explorar
             </Link>
             <Link href="/mapa" className="hover:text-foreground">

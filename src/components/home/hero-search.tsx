@@ -1,16 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Home, MapPin, Search, SlidersHorizontal, Wallet } from "lucide-react";
-import { CITIES, type CityId } from "@/data/cities";
-import {
-  budgetsForOperation,
-  type OperationType,
-  type PropertyType,
-} from "@/data/listings";
-import { PROPERTY_TYPES, PROPERTY_TYPE_PLURAL } from "@/lib/property-types";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** true/false según la clase `dark` de <html>; null en el render del servidor. */
@@ -31,54 +26,39 @@ function useHtmlDarkClass(): boolean | null {
   );
 }
 
-export type HeroSearchValues = {
-  mode: "comprar" | "alquilar" | "favoritos";
-  cityId: CityId | "all";
-  type: PropertyType | "all";
-  budgetId: string;
-  q: string;
-  sector: string;
-  verifiedOnly: boolean;
-};
-
 type HeroSearchProps = {
-  values: HeroSearchValues;
   favoriteCount: number;
-  onChange: (next: Partial<HeroSearchValues>) => void;
-  onSearch: () => void;
 };
 
 const ease = [0.16, 1, 0.3, 1] as const;
-
-const selectBase =
-  "w-full appearance-none bg-transparent text-[15px] text-foreground outline-none";
 
 const QUICK_TYPES = [
   ["apartamentos", "Apartamentos"],
   ["casas", "Casas"],
   ["locales", "Locales"],
-] as const satisfies readonly (readonly [PropertyType, string])[];
+] as const;
 
 /**
  * Hero del home (Araguaney): titular, buscador y filtros rápidos a la
  * izquierda; la foto en una columna redondeada a la derecha (solo escritorio).
+ * Buscar lleva a /buscar con lo escrito y la operación elegida.
  */
-export function HeroSearch({
-  values,
-  favoriteCount,
-  onChange,
-  onSearch,
-}: HeroSearchProps) {
+export function HeroSearch({ favoriteCount }: HeroSearchProps) {
   const reduce = useReducedMotion();
   const heroDark = useHtmlDarkClass();
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const operation: OperationType =
-    values.mode === "alquilar" ? "alquiler" : "venta";
-  const budgetOptions = budgetsForOperation(operation);
-  const activeFilters =
-    (values.cityId !== "all" ? 1 : 0) +
-    (values.type !== "all" ? 1 : 0) +
-    (values.budgetId !== "any" ? 1 : 0);
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [op, setOp] = useState<"venta" | "alquiler">("venta");
+
+  /** Arma la URL de /buscar con la operación elegida y lo escrito. */
+  const buscarHref = (extra: Record<string, string> = {}) => {
+    const p = new URLSearchParams();
+    if (q.trim()) p.set("q", q.trim());
+    if (op === "alquiler") p.set("op", "alquiler");
+    for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    const qs = p.toString();
+    return qs ? `/buscar?${qs}` : "/buscar";
+  };
 
   const chip = (active: boolean, yellow = false) =>
     cn(
@@ -106,144 +86,72 @@ export function HeroSearch({
             de verdad lo representa.
           </p>
 
-          <div className="mt-6 flex gap-2 sm:mt-7">
+          <form
+            role="search"
+            className="mt-6 flex gap-2 sm:mt-7"
+            onSubmit={(e) => {
+              e.preventDefault();
+              router.push(buscarHref());
+            }}
+          >
             <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#f2f5f3] px-4 dark:bg-white/10">
               <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="sr-only">Buscar</span>
               <input
-                value={values.q}
-                onChange={(e) => onChange({ q: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") onSearch();
-                }}
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
                 placeholder="Busca por zona, tipo o precio"
                 className="w-full min-w-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
               />
             </label>
             <button
-              type="button"
-              onClick={onSearch}
+              type="submit"
               className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[color:var(--avila)] px-5 text-[15px] font-semibold text-white hover:bg-[#0c2b24] sm:px-7 dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
             >
               Buscar
             </button>
-          </div>
+          </form>
 
-          <div className="mt-4 flex flex-wrap gap-2" aria-label="Filtros rápidos">
-            {(
-              [
-                ["comprar", "Comprar"],
-                ["alquilar", "Alquilar"],
-              ] as const
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={values.mode === mode}
-                onClick={() => onChange({ mode, budgetId: "any" })}
-                className={chip(values.mode === mode, true)}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label="Operación" className="contents">
+              {(
+                [
+                  ["venta", "Comprar"],
+                  ["alquiler", "Alquilar"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={op === value}
+                  onClick={() => setOp(value)}
+                  className={chip(op === value, true)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {QUICK_TYPES.map(([tipo, label]) => (
+              <Link
+                key={tipo}
+                href={buscarHref({ tipo })}
+                className={cn(chip(false), "hidden sm:inline-flex")}
               >
                 {label}
-              </button>
+              </Link>
             ))}
-            {QUICK_TYPES.map(([type, label]) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={values.type === type}
-                onClick={() =>
-                  onChange({ type: values.type === type ? "all" : type })
-                }
-                className={cn(chip(values.type === type), "hidden sm:inline-flex")}
-              >
-                {label}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-expanded={filtersOpen}
-              aria-controls="hero-filtros"
-              onClick={() => setFiltersOpen((o) => !o)}
-              className={chip(filtersOpen || activeFilters > 0)}
-            >
+            <Link href={buscarHref()} className={chip(false)}>
               <SlidersHorizontal className="mr-1.5 size-3.5" aria-hidden />
-              Más filtros{activeFilters > 0 ? ` (${activeFilters})` : ""}
-            </button>
+              Más filtros
+            </Link>
             {favoriteCount > 0 ? (
-              <button
-                type="button"
-                aria-pressed={values.mode === "favoritos"}
-                onClick={() => onChange({ mode: "favoritos" })}
-                className={chip(values.mode === "favoritos")}
-              >
+              <Link href="/buscar?favoritos=1" className={chip(false)}>
                 Mis favoritos ({favoriteCount})
-              </button>
+              </Link>
             ) : null}
           </div>
-
-          {filtersOpen ? (
-            <div
-              id="hero-filtros"
-              className="mt-4 grid gap-2 rounded-xl border border-border p-2 sm:grid-cols-3"
-            >
-              <label className="flex items-center gap-2 px-2 py-1.5">
-                <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="sr-only">Ciudad</span>
-                <select
-                  value={values.cityId}
-                  onChange={(e) =>
-                    onChange({
-                      cityId: e.target.value as CityId | "all",
-                      sector: "",
-                    })
-                  }
-                  className={selectBase}
-                >
-                  <option value="all">Todas las ciudades</option>
-                  {CITIES.map((city) => (
-                    <option key={city.id} value={city.id}>
-                      {city.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 px-2 py-1.5">
-                <Home className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="sr-only">Tipo de inmueble</span>
-                <select
-                  value={values.type}
-                  onChange={(e) =>
-                    onChange({ type: e.target.value as PropertyType | "all" })
-                  }
-                  className={selectBase}
-                >
-                  <option value="all">Todos los tipos</option>
-                  {PROPERTY_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {PROPERTY_TYPE_PLURAL[t]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 px-2 py-1.5">
-                <Wallet className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="sr-only">
-                  {operation === "alquiler" ? "Renta por mes" : "Presupuesto"}
-                </span>
-                <select
-                  value={values.budgetId}
-                  onChange={(e) => onChange({ budgetId: e.target.value })}
-                  className={selectBase}
-                >
-                  {budgetOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          ) : null}
         </motion.div>
 
         {/* La foto del hero, en su columna. En móvil se oculta para que la

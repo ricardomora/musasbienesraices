@@ -40,7 +40,7 @@ export function LocalListingDetail({ slug }: { slug: string }) {
     <main className="flex-1 bg-background pb-20">
       <div className="mx-auto max-w-3xl px-5 pt-8 sm:px-8">
         <Link
-          href="/#inmuebles"
+          href="/buscar"
           className="interactive-surface inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-neon"
         >
           <ArrowLeft className="size-4" /> Volver

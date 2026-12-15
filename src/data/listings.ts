@@ -40,6 +40,8 @@ export type Listing = {
   features: string[];
   lat?: number;
   lng?: number;
+  /** Última actualización (Convex), para ordenar por recientes. */
+  updatedAt?: number;
 };
 
 export type BudgetOption = {

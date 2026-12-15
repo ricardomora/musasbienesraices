@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 const LINKS = [
-  { href: "/#inmuebles", label: "Explorar inmuebles", body: "Filtros, chips de zona y presupuesto." },
+  { href: "/buscar", label: "Buscar inmuebles", body: "Filtros por zona, tipo, precio, habitaciones, baños y área." },
   { href: "/mapa", label: "Mapa", body: "Pins por sector (aprox.) en Caracas y otras ciudades." },
   { href: "/publicar", label: "Publicar", body: "Wizard en 3 pasos. Sale a la venta de inmediato." },
   { href: "/dashboard/inmuebles", label: "Mi panel", body: "Tus fichas, edición y estado de publicación." },

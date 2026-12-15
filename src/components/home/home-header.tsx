@@ -13,8 +13,8 @@ type HomeHeaderProps = {
 };
 
 const NAV = [
-  { label: "Buscar", href: "#inmuebles" },
-  { label: "Musas", href: "#musas" },
+  { label: "Buscar", href: "/buscar" },
+  { label: "Musas", href: "/#musas" },
   { label: "Servicios", href: "/preferencial" },
   { label: "Asesores", href: "/suscripciones" },
 ] as const;
@@ -46,15 +46,9 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
 
         <nav className="hidden items-center gap-7 text-[15px] text-foreground md:flex" aria-label="Principal">
           {NAV.map((item) =>
-            item.href.startsWith("#") ? (
-              <a key={item.label} href={item.href} className="hover:underline underline-offset-4">
-                {item.label}
-              </a>
-            ) : (
-              <Link key={item.label} href={item.href} className="hover:underline underline-offset-4">
-                {item.label}
-              </Link>
-            ),
+            <Link key={item.label} href={item.href} className="hover:underline underline-offset-4">
+              {item.label}
+            </Link>
           )}
           {!isSignedIn ? (
             <SignInButton mode="modal">
@@ -115,13 +109,13 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
           <ul className="flex flex-col text-base text-foreground">
             {NAV.map((item) => (
               <li key={item.label}>
-                <a
+                <Link
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className="block py-2.5"
                 >
                   {item.label}
-                </a>
+                </Link>
               </li>
             ))}
             {!isSignedIn ? (

@@ -77,7 +77,7 @@ function MapExplore() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link
-            href="/#inmuebles"
+            href="/buscar"
             className="interactive-surface inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-neon"
           >
             <ArrowLeft className="size-4" /> Volver a explorar

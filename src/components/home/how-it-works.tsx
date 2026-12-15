@@ -22,13 +22,13 @@ export function HowItWorks({}: HowItWorksProps = {}) {
               </span>
             </div>
             <nav className="flex flex-wrap gap-x-5 gap-y-2">
-              <a href="#inmuebles" className="hover:text-neon">
-                Explorar
-              </a>
+              <Link href="/buscar" className="hover:text-neon">
+                Buscar
+              </Link>
               <Link href="/mapa" className="hover:text-neon">
                 Mapa
               </Link>
-              <a href="#ayuda" className="hover:text-neon">
+              <a href="/#ayuda" className="hover:text-neon">
                 Una Musa
               </a>
               <Link href="/preferencial" className="hover:text-neon">
