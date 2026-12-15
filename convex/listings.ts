@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -7,6 +7,7 @@ import {
   requireUser,
   uniqueListingSlug,
 } from "./lib";
+import { findDuplicateListing } from "./lib/duplicates";
 import { assertListingImages } from "./lib/listingImages";
 import { operationType, propertyType } from "./lib/propertyTypes";
 import { isRealtorPlanActiveForUser } from "./lib/realtorPlan";
@@ -19,7 +20,12 @@ function listingOperation(
 
 type OwnerCache = Map<
   Id<"users">,
-  { owner: Doc<"users"> | null; realtor: boolean }
+  {
+    owner: Doc<"users"> | null;
+    realtor: boolean;
+    /** Usuario público solo si la cuenta tiene página. */
+    username: string | null;
+  }
 >;
 
 async function enrichPublishedListing(
@@ -37,10 +43,13 @@ async function enrichPublishedListing(
           owner.realtorVerified,
         )
       : false;
-    cached = { owner, realtor };
+    const hasPage =
+      !!owner?.username &&
+      (realtor || owner.isMusa === true || owner.role === "admin");
+    cached = { owner, realtor, username: hasPage ? owner!.username! : null };
     ownerCache.set(listing.ownerId, cached);
   }
-  const { owner, realtor } = cached;
+  const { owner, realtor, username } = cached;
   const listingIg = listing.contactInstagram?.trim() || "";
   const ownerIg = owner?.contactInstagram?.trim() || "";
   return {
@@ -51,6 +60,8 @@ async function enrichPublishedListing(
     ownerAccountKind: owner?.accountKind ?? null,
     ownerRealtorVerified: realtor,
     ownerContactPhone: owner?.contactPhone,
+    ownerIsMusa: owner?.isMusa === true,
+    ownerUsername: username,
   };
 }
 
@@ -139,10 +150,14 @@ export const listPublished = query({
 
     const sorted = items.sort((a, b) => b.updatedAt - a.updatedAt);
     const ownerCache: OwnerCache = new Map();
-    return await Promise.all(
+    const enriched = await Promise.all(
       sorted.map((listing) =>
         enrichPublishedListing(ctx, listing, ownerCache),
       ),
+    );
+    // Paso 2: dentro del mismo filtro, los inmuebles de Musas van primero.
+    return enriched.sort(
+      (a, b) => Number(b.ownerIsMusa) - Number(a.ownerIsMusa),
     );
   },
 });
@@ -310,12 +325,91 @@ export const updateListing = mutation({
     }
 
     await ctx.db.patch(args.id, patch);
+
+    // §10.3: solo cuenta como cambio de precio una vez que la ficha se publicó
+    // (los ajustes del borrador no son historia para el comprador).
+    if (
+      typeof args.priceUsd === "number" &&
+      args.priceUsd !== listing.priceUsd &&
+      listing.status !== "draft" &&
+      listing.priceUsd > 0
+    ) {
+      await ctx.db.insert("priceChanges", {
+        listingId: args.id,
+        fromUsd: listing.priceUsd,
+        toUsd: args.priceUsd,
+        changedAt: Date.now(),
+      });
+    }
     return args.id;
   },
 });
 
-export const publishListing = mutation({
+/** §10.3: cambios de precio de una ficha visible, del más reciente al más viejo. */
+export const priceHistory = query({
+  args: { listingId: v.id("listings") },
+  handler: async (ctx, args) => {
+    const listing = await ctx.db.get(args.listingId);
+    if (!listing) return [];
+    if (listing.status !== "published") {
+      const identity = await ctx.auth.getUserIdentity();
+      const user = identity
+        ? await ctx.db
+            .query("users")
+            .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+            .unique()
+        : null;
+      if (!user || user._id !== listing.ownerId) return [];
+    }
+    const rows = await ctx.db
+      .query("priceChanges")
+      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
+      .collect();
+    return rows
+      .sort((a, b) => b.changedAt - a.changedAt)
+      .map((r) => ({
+        _id: r._id,
+        fromUsd: r.fromUsd,
+        toUsd: r.toUsd,
+        changedAt: r.changedAt,
+      }));
+  },
+});
+
+/** §10.2: antes de publicar, ¿ya existe este inmueble publicado por otra persona? */
+export const checkDuplicate = query({
   args: { id: v.id("listings") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const listing = await ctx.db.get(args.id);
+    if (!listing || listing.ownerId !== user._id) return null;
+    const dup = await findDuplicateListing(ctx, listing);
+    return dup ? duplicateSummary(dup) : null;
+  },
+});
+
+function duplicateSummary(dup: Doc<"listings">) {
+  return {
+    _id: dup._id,
+    slug: dup.slug,
+    title: dup.title,
+    neighborhood: dup.neighborhood,
+    priceUsd: dup.priceUsd,
+    operationType: dup.operationType ?? "venta",
+    image: dup.images[0] ?? null,
+    status: dup.status,
+  };
+}
+
+export const publishListing = mutation({
+  args: {
+    id: v.id("listings"),
+    /** §10.2: declaración obligatoria al publicar. */
+    representation: v.optional(
+      v.union(v.literal("owner"), v.literal("exclusive_agent")),
+    ),
+    declared: v.optional(v.boolean()),
+  },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const listing = await ctx.db.get(args.id);
@@ -327,11 +421,32 @@ export const publishListing = mutation({
         "Completa fotos, pin en el mapa, precio, condominio (0 si no aplica), m² y descripción (mín. 40 caracteres) antes de publicar.",
       );
     }
+    if (!args.declared || !args.representation) {
+      throw new Error(
+        "Confirma que eres el propietario o que tienes la exclusiva autorizada.",
+      );
+    }
+    const expected =
+      user.accountKind === "realtor" ? "exclusive_agent" : "owner";
+    if (args.representation !== expected) {
+      throw new Error("La declaración no corresponde a tu tipo de cuenta.");
+    }
+    const dup = await findDuplicateListing(ctx, listing);
+    if (dup) {
+      throw new ConvexError({
+        code: "DUPLICATE",
+        message: "Este inmueble ya está publicado en Musas.",
+        listing: duplicateSummary(dup),
+      });
+    }
+    const now = Date.now();
     await ctx.db.patch(args.id, {
       status: "published",
       // Soft trust: visible now; admin can later mark musas_reviewed.
       trustBadge: listing.trustBadge ?? "none",
-      updatedAt: Date.now(),
+      representation: args.representation,
+      exclusiveDeclaredAt: now,
+      updatedAt: now,
     });
     return args.id;
   },

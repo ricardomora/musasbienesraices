@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
+import { ensureUsername } from "./lib/username";
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
   .split(",")
@@ -83,6 +84,10 @@ export const ensureCurrentUser = mutation({
           avatarUrl: nextAvatar,
           role,
         });
+      }
+      // Paso 2: admins y Musas tienen página pública /<username>.
+      if (!existing.username && (role === "admin" || existing.isMusa)) {
+        await ensureUsername(ctx, existing._id);
       }
       return existing._id;
     }

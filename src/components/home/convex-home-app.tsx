@@ -122,6 +122,8 @@ export function ConvexHomeApp() {
         ownerName: p.ownerName,
         ownerAvatarUrl: p.ownerAvatarUrl,
         ownerRealtorVerified: p.ownerRealtorVerified,
+        ownerIsMusa: p.ownerIsMusa,
+        ownerUsername: p.ownerUsername,
         ownerContactPhone: p.ownerContactPhone,
         priceUsd: p.priceUsd,
         beds: p.beds,

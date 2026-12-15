@@ -31,6 +31,8 @@ import { useAuthFavorites } from "@/hooks/use-auth-favorites";
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
 import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
+import { LevelBadge } from "@/components/profiles/musa-badge";
+import { PriceHistory } from "@/components/listings/price-history";
 import { AppChrome } from "@/components/system/app-chrome";
 import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
 import {
@@ -93,6 +95,8 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
   }
 
   const liked = isFavorite(listing._id);
+  const showAgent =
+    listing.ownerRealtorVerified === true || listing.ownerIsMusa === true;
   const gallery =
     listing.images.length > 0 ? listing.images : ["/villa-dusk.png"];
   const safeIndex = Math.min(activeImage, gallery.length - 1);
@@ -191,15 +195,21 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
           {op === "alquiler" ? "Alquiler · USD / mes" : "Venta · USD"}
           {listing.badge ? ` · ${listing.badge}` : ""}
         </p>
-        {listing.ownerRealtorVerified ? (
+        {showAgent ? (
           <div
             className="mt-5 rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/5 px-4 py-3.5 shadow-[0_0_0_1px_rgba(16,185,129,0.12)]"
             title="Agente con Plan Agente aprobado por Musas. No certifica la propiedad."
           >
-            <p className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-emerald-600 uppercase dark:text-emerald-400">
-              <ShieldCheck className="size-3.5" aria-hidden />
-              Realtor verificado
-            </p>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {listing.ownerIsMusa ? (
+                <LevelBadge isMusa />
+              ) : (
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-emerald-600 uppercase dark:text-emerald-400">
+                  <ShieldCheck className="size-3.5" aria-hidden />
+                  Realtor verificado
+                </p>
+              )}
+            </div>
             <div className="flex items-center gap-3 overflow-x-auto">
               {listing.ownerAvatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -213,9 +223,28 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                   {(listing.ownerName ?? "R").slice(0, 1).toUpperCase()}
                 </span>
               )}
-              <p className="min-w-0 shrink truncate text-sm font-medium text-foreground">
-                {listing.ownerName ?? "Agente Musas"}
-              </p>
+              <div className="min-w-0 shrink">
+                {listing.ownerUsername ? (
+                  <Link
+                    href={`/${listing.ownerUsername}`}
+                    className="block truncate text-sm font-medium text-foreground hover:text-neon"
+                  >
+                    {listing.ownerName ?? "Agente Musas"}
+                  </Link>
+                ) : (
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {listing.ownerName ?? "Agente Musas"}
+                  </p>
+                )}
+                {listing.ownerUsername ? (
+                  <Link
+                    href={`/${listing.ownerUsername}`}
+                    className="block truncate text-xs text-muted-foreground hover:text-neon"
+                  >
+                    @{listing.ownerUsername} · ver perfil
+                  </Link>
+                ) : null}
+              </div>
               {wa ? (
                 <a
                   href={wa}
@@ -241,11 +270,36 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
             </div>
           </div>
         ) : null}
+        {listing.representation === "exclusive_agent" ? (
+          <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-foreground">
+            <ShieldCheck className="size-4 text-neon" aria-hidden />
+            <span className="font-medium">Exclusiva</span>
+            <span className="text-muted-foreground">·</span>
+            {listing.ownerUsername ? (
+              <Link
+                href={`/${listing.ownerUsername}`}
+                className="text-muted-foreground hover:text-neon"
+              >
+                Representado por @{listing.ownerUsername}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground">
+                Representado por {listing.ownerName ?? "su agente"}
+              </span>
+            )}
+          </p>
+        ) : listing.representation === "owner" ? (
+          <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Check className="size-4 text-neon" aria-hidden />
+            Publicado por su propietario
+          </p>
+        ) : null}
         <p className="mt-4 text-muted-foreground">{listing.description}</p>
         <p className="mt-4 text-2xl font-semibold text-foreground">
           {formatListingPrice(listing)}{" "}
           <span className="text-sm font-normal text-muted-foreground">USD</span>
         </p>
+        <PriceHistory listingId={listing._id} />
 
         <div className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground">
           {listing.beds > 0 ? (
@@ -322,7 +376,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
             <Share2 className="size-4" aria-hidden />
             Compartir por WhatsApp
           </a>
-          {!listing.ownerRealtorVerified && wa ? (
+          {!showAgent && wa ? (
             <a
               href={wa}
               target="_blank"
@@ -338,7 +392,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
               ) : null}
             </a>
           ) : null}
-          {!listing.ownerRealtorVerified && contactNumber ? (
+          {!showAgent && contactNumber ? (
             <a
               href={`tel:${contactNumber.replace(/\D/g, "")}`}
               className="interactive-surface inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm text-foreground hover:bg-accent"
@@ -347,7 +401,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
               Llamar
             </a>
           ) : null}
-          {!listing.ownerRealtorVerified && ig ? (
+          {!showAgent && ig ? (
             <a
               href={ig}
               target="_blank"

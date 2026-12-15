@@ -23,6 +23,9 @@ export type Listing = {
   ownerName?: string;
   ownerAvatarUrl?: string;
   ownerRealtorVerified?: boolean;
+  /** Paso 2: nivel Musa y página pública /<username>. */
+  ownerIsMusa?: boolean;
+  ownerUsername?: string | null;
   ownerContactPhone?: string;
   priceUsd: number;
   beds: number;
