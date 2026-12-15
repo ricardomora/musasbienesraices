@@ -28,9 +28,9 @@ export function HowItWorks({}: HowItWorksProps = {}) {
               <Link href="/mapa" className="hover:text-neon">
                 Mapa
               </Link>
-              <a href="/#ayuda" className="hover:text-neon">
+              <Link href="/#ayuda" className="hover:text-neon">
                 Una Musa
-              </a>
+              </Link>
               <Link href="/preferencial" className="hover:text-neon">
                 Preferencial
               </Link>

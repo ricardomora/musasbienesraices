@@ -354,7 +354,7 @@ function Filters({
       </FilterGroup>
 
       <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-sm font-medium text-foreground">
-        Solo "Revisado por Musas"
+        Solo “Revisado por Musas”
         <input
           type="checkbox"
           checked={s.revisado}

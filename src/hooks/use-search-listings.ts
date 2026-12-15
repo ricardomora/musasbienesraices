@@ -20,7 +20,7 @@ export function useListingCards(filters: {
   const { listings: published, loading } = usePublishedListings(filters);
   const listings: Listing[] = useMemo(
     () =>
-      published.map(({ source: _source, ...p }) => ({
+      published.map((p) => ({
         ...p,
         cityId: p.cityId as CityId,
       })),
