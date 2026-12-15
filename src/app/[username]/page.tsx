@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { fetchQuery } from "convex/nextjs";
@@ -22,7 +22,8 @@ export const metadata: Metadata = {
  */
 export const instant = false;
 
-const USERNAME_SHAPE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+/** Usuarios actuales (estilo Instagram) y anteriores con guion, que redirigen. */
+const USERNAME_SHAPE = /^[a-z0-9._-]{3,30}$/;
 
 async function ProfileBody({ params }: Props) {
   const { username: raw } = await params;
@@ -32,6 +33,7 @@ async function ProfileBody({ params }: Props) {
   await connection();
   const profile = await fetchQuery(api.profiles.getByUsername, { username });
   if (!profile) notFound();
+  if (profile.redirectTo) permanentRedirect(`/${profile.redirectTo}`);
   return <ProfileView username={username} />;
 }
 
