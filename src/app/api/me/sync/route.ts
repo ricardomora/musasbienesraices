@@ -11,6 +11,11 @@ function authorizedParties(): string[] {
   ]);
   const site = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
   if (site) parties.add(site);
+  // Solo en desarrollo: el teléfono en la misma wifi entra por la IP del Mac.
+  const lanHost = process.env.DEV_LAN_HOST?.trim();
+  if (lanHost && process.env.NODE_ENV !== "production") {
+    parties.add(`http://${lanHost}:4321`);
+  }
   return [...parties];
 }
 
