@@ -136,7 +136,7 @@ export function SearchApp() {
               <SlidersHorizontal className="size-4" aria-hidden />
               Filtros{nFilters > 0 ? ` (${nFilters})` : ""}
             </button>
-            <p className="text-sm text-muted-foreground" aria-live="polite">
+            <p className="order-last w-full text-sm text-muted-foreground sm:order-none sm:w-auto" aria-live="polite">
               {loading
                 ? "Buscando…"
                 : `${results.length} inmueble${results.length === 1 ? "" : "s"} encontrado${results.length === 1 ? "" : "s"}`}

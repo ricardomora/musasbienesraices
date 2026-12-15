@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { Component, type ReactNode } from "react";
 import { useQuery } from "convex/react";
-import { ArrowRight, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  History,
+  Sparkles,
+  UserRoundCheck,
+} from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { clerkAvatarSrc } from "@/lib/clerk-redirect";
 import { cn } from "@/lib/utils";
@@ -35,6 +41,50 @@ const PATHS = [
 ] as const;
 
 /** Secciones del home después de los inmuebles (diseño Araguaney). */
+const TRUST = [
+  {
+    icon: BadgeCheck,
+    title: "Un inmueble, una ficha",
+    body: "Si alguien intenta publicar el mismo inmueble otra vez, lo bloqueamos. No vas a ver el mismo apartamento cinco veces.",
+  },
+  {
+    icon: History,
+    title: "Precio con historial",
+    body: "Cada cambio de precio queda en la ficha, con su fecha. Sabes si bajó y cuánto.",
+  },
+  {
+    icon: UserRoundCheck,
+    title: "Quien publica, representa",
+    body: "Cada ficha dice si la publica el propietario o una asesora con la exclusiva, y lleva a su perfil.",
+  },
+] as const;
+
+function WhyTrust() {
+  return (
+    <section className="border-t border-border bg-background py-14 sm:py-20">
+      <div className={shell}>
+        <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          Por qué creerle a Musas
+        </h2>
+        <ul className="mt-8 grid gap-8 sm:mt-10 md:grid-cols-3">
+          {TRUST.map(({ icon: Icon, title, body }) => (
+            <li key={title}>
+              <Icon
+                className="size-7 text-[color:var(--avila)] dark:text-[color:var(--araguaney)]"
+                aria-hidden
+              />
+              <h3 className="mt-3 text-lg font-semibold text-foreground">{title}</h3>
+              <p className="mt-1.5 max-w-[40ch] text-base leading-relaxed text-muted-foreground">
+                {body}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function HomeSections() {
   return (
     <>
@@ -42,6 +92,7 @@ export function HomeSections() {
       <QuietBoundary>
         <MeetTheMusas />
       </QuietBoundary>
+      <WhyTrust />
       <ForAdvisors />
     </>
   );

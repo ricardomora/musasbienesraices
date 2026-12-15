@@ -133,7 +133,7 @@ export function FeaturedListings({
             ref={trackRef}
             onScroll={updateEdges}
             aria-label="Inmuebles destacados"
-            className="-mx-5 mt-7 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-px-5 px-5 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:-mx-12 lg:scroll-px-12 lg:px-12 xl:-mx-16 xl:scroll-px-16 xl:px-16 [scrollbar-width:thin]"
+            className="no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory gap-6 overflow-x-auto overflow-y-hidden scroll-px-5 px-5 py-2 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:-mx-12 lg:scroll-px-12 lg:px-12 xl:-mx-16 xl:scroll-px-16 xl:px-16"
           >
             {listings.map((listing, i) => (
               <li

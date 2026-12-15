@@ -412,3 +412,11 @@ html.dark .theme-araguaney {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Carruseles: se deslizan con el dedo o las flechas, sin barra visible. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

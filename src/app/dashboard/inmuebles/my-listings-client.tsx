@@ -14,6 +14,7 @@ import { api } from "../../../../convex/_generated/api";
 import { ListingImage } from "@/components/listings/listing-image";
 import { BackendGate } from "@/components/system/backend-gate";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { PublicProfileCard } from "@/components/dashboard/public-profile-card";
 import {
   ListingPreferentialChip,
   activeRequestForListing,
@@ -56,6 +57,8 @@ function MyListings() {
           Nuevo
         </Link>
       </div>
+
+      <PublicProfileCard />
 
       {listings === undefined ? (
         <p className="mt-10 text-muted-foreground">Cargando…</p>
