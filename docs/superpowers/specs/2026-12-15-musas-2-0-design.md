@@ -155,3 +155,43 @@ El resultado es una lista de hallazgos para que Ricardo apruebe qué se arregla.
 ## 9. Abierto (no bloquea empezar)
 - ¿Quién de Musas comparte las historias en la fase B?
 - ¿Límite de fotos: 12?
+
+## 10. Paso 2: confianza y perfiles (diseño)
+
+*Aprobado por Ricardo (15-dic).*
+
+Decisión tomada (15-dic): exclusiva por declaración (opción C); A y B quedan en §11.
+
+### 10.1 Perfiles y niveles
+- Quién tiene página: usuarios con `realtorVerified`, Musas y admins. Particulares no.
+- Datos nuevos en `users`: `username` (único, índice `by_username`); `bio`, `zone` (texto) y `yearsExperience`; `isMusa` + `musaCertifiedAt`/`musaCertifiedBy` (los marca el admin); `courses: {name, completedAt}[]` (los marca el admin).
+- Usuario: se genera a partir del nombre (`maria-perez`, sufijo `-2` si existe) al aprobar el plan Realtor o al marcar Musa/admin. Editable en Cuenta (`a-z0-9-`, 3 a 30 caracteres). Palabras reservadas = rutas de primer nivel de la app (admin, publicar, mapa, inmuebles, dashboard, sign-in, sign-up, landing, ayuda, preferencial, suscripciones, api, …).
+- Ruta `/[username]`: cabecera con foto, nombre, sello (Musa ✦ o Agente verificado), zona, años de experiencia y formación; botones WhatsApp, Llamar, Instagram y Compartir; métricas comprobables (exclusivas activas, vendidas/alquiladas en Musas); sus inmuebles publicados con filtro Venta/Alquiler; Reportar perfil (reusa `listingReports` con `kind: profile` o tabla hermana); 404 si no existe o no tiene página.
+- Sello Musa en tarjetas y ficha. En el home, los inmuebles de Musas van primero dentro del mismo filtro.
+- Admin: en la lista de usuarios, marcar/desmarcar Musa, agregar cursos y editar el usuario.
+- La ficha enlaza "Representado por @usuario" a su página.
+
+### 10.2 Exclusiva y duplicados
+- Al publicar, checkbox obligatorio: agente "Tengo la exclusiva autorizada por el propietario"; particular "Soy el propietario". Se guarda `exclusiveDeclaredAt` y `representation: "owner" | "exclusive_agent"`.
+- Ficha: "Exclusiva · Representado por @usuario" o "Publicado por su propietario".
+- Duplicados (query Convex antes de publicar): mismo `cityId` + `type` + `operationType`, solo publicados o pausados. Con coordenadas: distancia ≤ 30 m y `areaM2` ±5 %. Sin coordenadas: mismo `neighborhood` + `areaM2` ±5 % + mismas habitaciones y baños. Si coincide, no se publica: se muestra la ficha existente con "Reclamar este inmueble", que crea un reporte `claim_duplicate` para el admin. Las fichas del propio usuario no cuentan.
+- Reporte nuevo en la ficha: "El precio no es real".
+
+### 10.3 Historial de precio
+- Tabla `priceChanges` (`listingId`, `fromUsd`, `toUsd`, `changedAt`), se escribe cuando cambia `priceUsd` al editar.
+- Ficha: "Bajó de $95.000 a $89.000 el 3 dic"; muestra el último cambio y "ver historial" si hay más.
+
+### 10.4 Fuera del paso 2
+Plataforma de cursos, metas automáticas, beneficio por invitar y verificación documental (ver §11).
+
+## 11. Futuro / backlog
+| Idea | Origen | Nota |
+|---|---|---|
+| Exclusiva con documento + revisión admin (opción A) | Paso 2, 15-dic | Subir autorización/contrato; sello "Exclusiva autorizada" tras revisión |
+| Exclusiva confirmada con el propietario (opción B) | Paso 2, 15-dic | Una Musa del equipo llama o escribe al propietario |
+| Plataforma de cursos en la app | Modelo Musa | Hoy el admin marca los cursos a mano |
+| Metas/métricas automáticas para ser Musa | Modelo Musa | Pendiente definir métricas con la realtor |
+| Beneficio por invitar (un nivel) | Modelo Musa | Requiere códigos de invitación |
+| Canales de asesoría, red de apoyo, eventos | Propuesta de valor | Ver doc de propuesta de valor |
+| Historias de Instagram por API (fase A) | Paso 4 | Tras aprobación de Meta |
+| Base de datos de desarrollo separada de producción | 15-dic | Antes de abrir al público |
