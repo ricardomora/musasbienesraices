@@ -209,7 +209,7 @@ function UserRow({ user }: { user: Row }) {
               value={username}
               onChange={(e) =>
                 setUsernameDraft(
-                  e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""),
+                  e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""),
                 )
               }
               maxLength={30}

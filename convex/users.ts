@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
-import { ensureUsername } from "./lib/username";
+import { ensureUsername, refreshAutoUsername } from "./lib/username";
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
   .split(",")
@@ -151,6 +151,14 @@ export const updateProfile = mutation({
       patch.cityId = cityId || undefined;
     }
     await ctx.db.patch(user._id, patch);
+    // Si su usuario público es automático, se recalcula con su Instagram.
+    if (
+      patch.contactInstagram !== undefined &&
+      patch.contactInstagram !== user.contactInstagram &&
+      user.username
+    ) {
+      await refreshAutoUsername(ctx, user._id);
+    }
     return user._id;
   },
 });

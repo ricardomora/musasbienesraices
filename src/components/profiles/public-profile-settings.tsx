@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 
@@ -67,6 +67,19 @@ function ProfileForm({ initial }: { initial: Initial }) {
     initial.yearsExperience == null ? "" : String(initial.yearsExperience),
   );
   const [busy, setBusy] = useState(false);
+  // Comprobación en vivo, 400 ms después de dejar de escribir.
+  const [checked, setChecked] = useState(initial.username);
+  useEffect(() => {
+    const t = setTimeout(() => setChecked(username), 400);
+    return () => clearTimeout(t);
+  }, [username]);
+  const changed = checked !== initial.username;
+  const availability = useQuery(
+    api.profiles.checkUsername,
+    changed && checked ? { username: checked } : "skip",
+  );
+  const pending = username !== checked || (changed && availability === undefined);
+  const blocked = username !== initial.username && (pending || availability?.ok === false);
 
   const field =
     "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-neon/50";
@@ -105,7 +118,7 @@ function ProfileForm({ initial }: { initial: Initial }) {
           <input
             value={username}
             onChange={(e) =>
-              setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+              setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""))
             }
             maxLength={30}
             autoCapitalize="none"
@@ -114,8 +127,24 @@ function ProfileForm({ initial }: { initial: Initial }) {
             className="min-w-0 flex-1 bg-transparent py-2 pr-3 text-sm text-foreground outline-none"
           />
         </div>
+        {username !== initial.username ? (
+          <span
+            aria-live="polite"
+            className={`block text-xs ${
+              pending
+                ? "text-muted-foreground"
+                : availability?.ok
+                  ? "text-emerald-400"
+                  : "text-red-400"
+            }`}
+          >
+            {pending ? "Comprobando…" : availability?.reason}
+          </span>
+        ) : null}
         <span className="text-xs text-muted-foreground">
-          3 a 30 caracteres: letras minúsculas, números y guiones.{" "}
+          Como en Instagram: 3 a 30 caracteres, letras minúsculas, números, punto
+          y guion bajo. Si no lo cambias, usamos tu Instagram (si está libre) o
+          tu nombre.{" "}
           <Link href={`/${initial.username}`} className="text-neon hover:underline">
             Ver mi perfil
           </Link>
@@ -154,7 +183,7 @@ function ProfileForm({ initial }: { initial: Initial }) {
       </label>
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || blocked}
         className="interactive-surface inline-flex h-10 items-center rounded-full bg-neon px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
       >
         Guardar perfil público

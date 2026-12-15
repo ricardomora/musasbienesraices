@@ -6,7 +6,11 @@ import {
   ensureUsername,
   findByUsername,
   hasPublicProfile,
+  refreshAutoUsername,
+  setUsername,
+  usernameAvailableFor,
   usernameProblem,
+  USERNAME_RE,
 } from "./lib/username";
 import { isRealtorPlanActiveForUser } from "./lib/realtorPlan";
 
@@ -21,7 +25,22 @@ export const getByUsername = query({
     const username = args.username.trim().toLowerCase();
     if (!username) return null;
     const user = await findByUsername(ctx, username);
-    if (!user) return null;
+    if (!user) {
+      // Usuario anterior (p. ej. con guiones): redirige al actual.
+      const alias = await ctx.db
+        .query("usernameAliases")
+        .withIndex("by_alias", (q) => q.eq("alias", username))
+        .unique();
+      const target = alias ? await ctx.db.get(alias.userId) : null;
+      if (
+        target?.username &&
+        target.username !== username &&
+        (await hasPublicProfile(ctx, target))
+      ) {
+        return { redirectTo: target.username };
+      }
+      return null;
+    }
     if (!(await hasPublicProfile(ctx, user))) return null;
 
     const realtorVerified = await isRealtorPlanActiveForUser(
@@ -51,6 +70,7 @@ export const getByUsername = query({
 
     return {
       _id: user._id,
+      redirectTo: null,
       username,
       name: user.name ?? username,
       avatarUrl: user.avatarUrl,
@@ -135,7 +155,7 @@ export const updateMyProfile = mutation({
       if (taken && taken._id !== user._id) {
         throw new Error("Ese usuario ya está en uso");
       }
-      patch.username = u;
+      if (u !== user.username) await setUsername(ctx, user, u, true);
     }
     if (args.bio !== undefined) {
       const bio = args.bio.trim();
@@ -264,7 +284,9 @@ export const adminSetUsername = mutation({
     if (taken && taken._id !== args.userId) {
       throw new Error("Ese usuario ya está en uso");
     }
-    await ctx.db.patch(args.userId, { username: u });
+    const target = await ctx.db.get(args.userId);
+    if (!target) throw new Error("Usuario no encontrado");
+    if (u !== target.username) await setUsername(ctx, target, u, true);
     return u;
   },
 });
@@ -350,21 +372,48 @@ export const setProfileReportStatus = mutation({
   },
 });
 
+/** Cuenta → Perfil público: ¿está libre este usuario? (comprobación en vivo). */
+export const checkUsername = query({
+  args: { username: v.string() },
+  handler: async (ctx, args) => {
+    const user = await getAuthenticatedUser(ctx);
+    const u = args.username.trim().toLowerCase();
+    const problem = usernameProblem(u);
+    if (problem) return { ok: false as const, reason: problem };
+    if (user?.username === u) return { ok: true as const, reason: "Es tu usuario actual" };
+    const free = await usernameAvailableFor(ctx, u, user?._id ?? null);
+    return free
+      ? { ok: true as const, reason: "Disponible" }
+      : { ok: false as const, reason: "Ya está en uso" };
+  },
+});
+
 /**
- * Una sola vez al lanzar el paso 2: asigna usuario a quienes ya tienen página
- * (agente con plan activo, Musa o admin). No marca Musas ni agrega cursos.
+ * Migración a usuarios estilo Instagram: asigna usuario a quien tiene página
+ * y no lo tiene, y recalcula los automáticos (o los que ya no son válidos).
+ * Los editados a mano y válidos no se tocan. El usuario anterior queda como
+ * alias para redirigir.
  */
-export const backfillUsernames = internalMutation({
+export const migrateUsernames = internalMutation({
   args: {},
   handler: async (ctx) => {
     const users = await ctx.db.query("users").collect();
-    const assigned: string[] = [];
+    const changes: { from: string | null; to: string | null | undefined }[] =
+      [];
     for (const u of users) {
-      if (u.username) continue;
-      if (!(await hasPublicProfile(ctx, u))) continue;
-      const username = await ensureUsername(ctx, u._id);
-      if (username) assigned.push(username);
+      if (!u.username) {
+        if (!(await hasPublicProfile(ctx, u))) continue;
+        changes.push({ from: null, to: await ensureUsername(ctx, u._id) });
+        continue;
+      }
+      const invalid = !USERNAME_RE.test(u.username);
+      if (invalid && u.usernameIsCustom) {
+        await ctx.db.patch(u._id, { usernameIsCustom: false });
+      }
+      if (u.usernameIsCustom && !invalid) continue;
+      const to = await refreshAutoUsername(ctx, u._id);
+      if (to !== u.username) changes.push({ from: u.username, to });
     }
-    return assigned;
+    return changes;
   },
 });
