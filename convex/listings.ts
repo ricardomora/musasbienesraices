@@ -325,7 +325,54 @@ export const updateListing = mutation({
     }
 
     await ctx.db.patch(args.id, patch);
+
+    // §10.3: solo cuenta como cambio de precio una vez que la ficha se publicó
+    // (los ajustes del borrador no son historia para el comprador).
+    if (
+      typeof args.priceUsd === "number" &&
+      args.priceUsd !== listing.priceUsd &&
+      listing.status !== "draft" &&
+      listing.priceUsd > 0
+    ) {
+      await ctx.db.insert("priceChanges", {
+        listingId: args.id,
+        fromUsd: listing.priceUsd,
+        toUsd: args.priceUsd,
+        changedAt: Date.now(),
+      });
+    }
     return args.id;
+  },
+});
+
+/** §10.3: cambios de precio de una ficha visible, del más reciente al más viejo. */
+export const priceHistory = query({
+  args: { listingId: v.id("listings") },
+  handler: async (ctx, args) => {
+    const listing = await ctx.db.get(args.listingId);
+    if (!listing) return [];
+    if (listing.status !== "published") {
+      const identity = await ctx.auth.getUserIdentity();
+      const user = identity
+        ? await ctx.db
+            .query("users")
+            .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+            .unique()
+        : null;
+      if (!user || user._id !== listing.ownerId) return [];
+    }
+    const rows = await ctx.db
+      .query("priceChanges")
+      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
+      .collect();
+    return rows
+      .sort((a, b) => b.changedAt - a.changedAt)
+      .map((r) => ({
+        _id: r._id,
+        fromUsd: r.fromUsd,
+        toUsd: r.toUsd,
+        changedAt: r.changedAt,
+      }));
   },
 });
 

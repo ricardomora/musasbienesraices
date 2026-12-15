@@ -32,6 +32,7 @@ import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
 import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
 import { LevelBadge } from "@/components/profiles/musa-badge";
+import { PriceHistory } from "@/components/listings/price-history";
 import { AppChrome } from "@/components/system/app-chrome";
 import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
 import {
@@ -298,6 +299,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
           {formatListingPrice(listing)}{" "}
           <span className="text-sm font-normal text-muted-foreground">USD</span>
         </p>
+        <PriceHistory listingId={listing._id} />
 
         <div className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground">
           {listing.beds > 0 ? (

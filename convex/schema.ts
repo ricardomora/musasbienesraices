@@ -226,6 +226,14 @@ export default defineSchema({
     .index("by_listing", ["listingId"])
     .index("by_status", ["status"]),
 
+  /** Paso 2 (§10.3): historial de precio de cada ficha. */
+  priceChanges: defineTable({
+    listingId: v.id("listings"),
+    fromUsd: v.number(),
+    toUsd: v.number(),
+    changedAt: v.number(),
+  }).index("by_listing", ["listingId"]),
+
   /** Paso 2: reportes de perfiles públicos (hermana de listingReports). */
   profileReports: defineTable({
     profileUserId: v.id("users"),
