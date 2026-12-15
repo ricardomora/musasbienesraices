@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Component, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
@@ -38,10 +39,26 @@ export function HomeSections() {
   return (
     <>
       <HelpPaths />
-      <MeetTheMusas />
+      <QuietBoundary>
+        <MeetTheMusas />
+      </QuietBoundary>
       <ForAdvisors />
     </>
   );
+}
+
+/**
+ * Si la consulta de Musas falla (p. ej. la base aún no tiene la función
+ * desplegada), se oculta la sección en vez de romper todo el home.
+ */
+class QuietBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 function HelpPaths() {
