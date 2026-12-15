@@ -37,6 +37,7 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
   return (
     <header className="relative z-30 border-b border-border bg-background">
       <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12 xl:px-16">
+        <div className="flex min-w-0 items-center gap-10">
         <Link
           href="/"
           className="font-[family-name:var(--font-bricolage)] text-2xl font-bold tracking-tight text-foreground"
@@ -50,16 +51,20 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
               {item.label}
             </Link>
           )}
+        </nav>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {!isSignedIn ? (
             <SignInButton mode="modal">
-              <button type="button" className="hover:underline underline-offset-4">
+              <button
+                type="button"
+                className="hidden px-2 text-[15px] text-foreground hover:underline underline-offset-4 md:inline"
+              >
                 Entrar
               </button>
             </SignInButton>
           ) : null}
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <ThemeToggle compact className="hidden md:inline-flex" />
           {isLoaded && isSignedIn ? (
             <>
