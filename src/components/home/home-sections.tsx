@@ -152,8 +152,7 @@ function MeetTheMusas() {
           Conoce a las Musas
         </h2>
         <p className="mt-2 max-w-[52ch] text-[15px] text-muted-foreground">
-          Las asesoras y agentes que publican en Musas. Cada una tiene su página
-          con sus inmuebles y su contacto.
+          Asesoras y agentes con experiencia, verificados uno a uno por Musas.
         </p>
         <ul className="no-scrollbar -mx-5 mt-5 flex snap-x gap-3 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
           {agents.map((a) => (
