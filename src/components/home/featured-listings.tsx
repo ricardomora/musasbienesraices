@@ -71,7 +71,7 @@ export function FeaturedListings({
     <section
       id="inmuebles"
       aria-labelledby="destacados-titulo"
-      className="scroll-mt-24 bg-background py-10 sm:py-14"
+      className="scroll-mt-24 bg-background pt-4 pb-4 lg:pt-6 lg:pb-8"
     >
       <div className="mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="flex items-end justify-between gap-4">
@@ -133,7 +133,7 @@ export function FeaturedListings({
             ref={trackRef}
             onScroll={updateEdges}
             aria-label="Inmuebles destacados"
-            className="no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory gap-6 overflow-x-auto overflow-y-hidden scroll-px-5 px-5 py-2 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:-mx-12 lg:scroll-px-12 lg:px-12 xl:-mx-16 xl:scroll-px-16 xl:px-16"
+            className="no-scrollbar -mx-5 mt-3 flex snap-x snap-mandatory gap-6 overflow-x-auto overflow-y-hidden scroll-px-5 px-5 py-2 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:-mx-12 lg:scroll-px-12 lg:px-12 xl:-mx-16 xl:scroll-px-16 xl:px-16"
           >
             {listings.map((listing, i) => (
               <li

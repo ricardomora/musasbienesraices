@@ -5,16 +5,16 @@ import { Component, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import {
   ArrowRight,
-  BadgeCheck,
-  History,
-  Sparkles,
-  UserRoundCheck,
 } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { clerkAvatarSrc } from "@/lib/clerk-redirect";
 import { cn } from "@/lib/utils";
 
 const shell = "mx-auto w-full max-w-[96rem] px-5 sm:px-8 lg:px-12 xl:px-16";
+/** Bloques con fondo (ayuda, asesor): un poco más anchos que el contenido. */
+const cardShell = "mx-auto w-full max-w-[96rem] px-3 sm:px-6 lg:px-10";
+/** Ritmo vertical: ~32px entre secciones en móvil, ~64px en escritorio. */
+const rhythm = "py-4 lg:py-8";
 
 const PATHS = [
   {
@@ -42,39 +42,27 @@ const PATHS = [
 
 /** Secciones del home después de los inmuebles (diseño Araguaney). */
 const TRUST = [
-  {
-    icon: BadgeCheck,
-    title: "Un inmueble, una ficha",
-    body: "Si alguien intenta publicar el mismo inmueble otra vez, lo bloqueamos. No vas a ver el mismo apartamento cinco veces.",
-  },
-  {
-    icon: History,
-    title: "Precio con historial",
-    body: "Cada cambio de precio queda en la ficha, con su fecha. Sabes si bajó y cuánto.",
-  },
-  {
-    icon: UserRoundCheck,
-    title: "Quien publica, representa",
-    body: "Cada ficha dice si la publica el propietario o una asesora con la exclusiva, y lleva a su perfil.",
-  },
+  { title: "Un inmueble, una ficha.", body: "Si ya está publicado, no se puede duplicar." },
+  { title: "Precio con historial.", body: "Ves cada cambio de precio con su fecha." },
+  { title: "Quien publica, representa.", body: "Exclusiva declarada o el propio dueño." },
 ] as const;
 
 function WhyTrust() {
   return (
-    <section className="border-t border-border bg-background py-14 sm:py-20">
-      <div className={shell}>
-        <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+    <section className={cn("bg-background", rhythm)}>
+      <div className={cn(shell, "grid items-start gap-5 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12")}>
+        <h2 className="font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.8px] text-foreground lg:text-[34px]">
           Por qué creerle a Musas
         </h2>
-        <ul className="mt-8 grid gap-8 sm:mt-10 md:grid-cols-3">
-          {TRUST.map(({ icon: Icon, title, body }) => (
-            <li key={title}>
-              <Icon
-                className="size-7 text-[color:var(--avila)] dark:text-[color:var(--araguaney)]"
+        <ul className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+          {TRUST.map(({ title, body }) => (
+            <li key={title} className="flex gap-3 sm:flex-col sm:gap-2">
+              <span
+                className="mt-1.5 block size-3 shrink-0 rounded-full bg-[#f2b705] sm:mt-0"
                 aria-hidden
               />
-              <h3 className="mt-3 text-lg font-semibold text-foreground">{title}</h3>
-              <p className="mt-1.5 max-w-[40ch] text-base leading-relaxed text-muted-foreground">
+              <p className="text-[15px] leading-[1.5] text-[#4a5f58] dark:text-muted-foreground sm:flex sm:flex-col sm:gap-2">
+                <strong className="text-[17px] font-bold text-foreground">{title}</strong>{" "}
                 {body}
               </p>
             </li>
@@ -114,92 +102,94 @@ class QuietBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 function HelpPaths() {
   return (
-    <section
-      id="ayuda"
-      className="scroll-mt-24 bg-[color:var(--avila)] py-14 text-white sm:py-20"
-    >
-      <div className={shell}>
-        <h2 className="max-w-[22ch] text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
-          ¿Cuánta ayuda quieres para vender o comprar?
-        </h2>
-        <ul className="mt-8 grid gap-4 sm:mt-10 md:grid-cols-3">
-          {PATHS.map((p) => (
-            <li key={p.title}>
-              <Link
-                href={p.href}
-                className={cn(
-                  "group flex h-full flex-col rounded-2xl p-6 transition-colors focus-visible:outline-white",
-                  p.highlight
-                    ? "bg-[color:var(--araguaney)] text-[color:var(--avila)]"
-                    : "bg-white/8 text-white ring-1 ring-white/15 hover:bg-white/12",
-                )}
-              >
-                <span className="text-xl font-semibold">{p.title}</span>
-                <span
+    <section id="ayuda" className={cn("scroll-mt-24 bg-background", rhythm)}>
+      <div className={cardShell}>
+        <div className="grid items-start gap-6 rounded-3xl bg-[#123b32] px-5 py-7 text-white sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12 lg:rounded-[32px] lg:p-12">
+          <h2 className="font-[family-name:var(--font-bricolage)] text-[1.9rem] leading-[1.05] font-bold tracking-[-0.75px] lg:text-[40px] lg:tracking-[-1px]">
+            ¿Cuánta ayuda quieres para vender o comprar?
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-3 sm:gap-[14px]">
+            {PATHS.map((p) => (
+              <li key={p.title}>
+                <Link
+                  href={p.href}
+                  aria-label={`${p.title}: ${p.cta}`}
                   className={cn(
-                    "mt-2 flex-1 text-base leading-relaxed",
-                    p.highlight ? "text-[color:var(--avila)]" : "text-white/85",
+                    "flex h-full flex-col gap-1.5 rounded-[18px] p-5 transition-colors focus-visible:outline-white",
+                    p.highlight
+                      ? "bg-[#f2b705] text-[#123b32]"
+                      : "bg-white/[0.08] text-white hover:bg-white/[0.13]",
                   )}
                 >
-                  {p.body}
-                </span>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold">
-                  {p.cta}
-                  <ArrowRight
-                    className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                    aria-hidden
-                  />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span className={cn("text-lg", p.highlight ? "font-bold" : "font-semibold")}>
+                    {p.title}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-sm leading-[1.45]",
+                      p.highlight ? "text-[#123b32]" : "text-[#c9d8d1]",
+                    )}
+                  >
+                    {p.body}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
 }
 
 function MeetTheMusas() {
-  const musas = useQuery(api.profiles.listMusas, {});
-  if (!musas || musas.length === 0) return null;
+  const agents = useQuery(api.profiles.listFeaturedAgents, {});
+  if (!agents || agents.length === 0) return null;
   return (
-    <section id="musas" className="scroll-mt-24 bg-background py-14 sm:py-20">
+    <section id="musas" className={cn("scroll-mt-24 bg-background", rhythm)}>
       <div className={shell}>
-        <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        <h2 className="font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.8px] text-foreground lg:text-[34px]">
           Conoce a las Musas
         </h2>
-        <p className="mt-3 max-w-[52ch] text-base text-muted-foreground">
-          Asesoras formadas y certificadas por el equipo Musas. Cada una tiene
-          su página con sus inmuebles y su formación.
+        <p className="mt-2 max-w-[52ch] text-[15px] text-muted-foreground">
+          Las asesoras y agentes que publican en Musas. Cada una tiene su página
+          con sus inmuebles y su contacto.
         </p>
-        <ul className="-mx-5 mt-8 flex snap-x gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0">
-          {musas.map((m) => (
-            <li key={m.username} className="w-56 shrink-0 snap-start">
-              <Link
-                href={`/${m.username}`}
-                className="flex h-full flex-col items-center rounded-2xl bg-[color:var(--sage)] px-4 py-6 text-center hover:ring-2 hover:ring-[color:var(--avila)]/20 dark:bg-card"
-              >
-                {m.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={clerkAvatarSrc(m.avatarUrl, 192)}
-                    alt=""
-                    className="size-24 rounded-full object-cover ring-4 ring-white dark:ring-[color:var(--avila)]"
-                  />
-                ) : (
-                  <span className="inline-flex size-24 items-center justify-center rounded-full bg-[color:var(--avila)] text-3xl font-semibold text-white">
-                    {m.name.slice(0, 1).toUpperCase()}
+        <ul className="no-scrollbar -mx-5 mt-5 flex snap-x gap-3 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+          {agents.map((a) => (
+            <li key={a.username} className="w-[132px] shrink-0 snap-start sm:w-auto">
+              <Link href={`/${a.username}`} className="group block">
+                <div className="relative h-[170px] overflow-hidden rounded-[18px] bg-[#e7efea] sm:h-[260px] dark:bg-card">
+                  {a.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={clerkAvatarSrc(a.avatarUrl, 512)}
+                      alt=""
+                      className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+                    />
+                  ) : (
+                    <span className="flex size-full items-center justify-center font-[family-name:var(--font-bricolage)] text-5xl font-bold text-[#123b32] dark:text-white">
+                      {a.name.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2.5 truncate font-semibold text-foreground">{a.name}</p>
+                <p className="truncate text-sm text-muted-foreground">@{a.username}</p>
+                <p className="mt-1 text-xs font-medium text-foreground">
+                  {a.isMusa ? (
+                    <span className="text-[#9a7400] dark:text-[#f2b705]">✦ Musa</span>
+                  ) : a.verified ? (
+                    "Agente verificado"
+                  ) : (
+                    "Asesor"
+                  )}
+                  <span className="text-muted-foreground">
+                    {" · "}
+                    {a.listingCount} inmueble{a.listingCount === 1 ? "" : "s"}
                   </span>
-                )}
-                <span className="mt-4 font-semibold text-foreground">{m.name}</span>
-                <span className="mt-0.5 inline-flex items-center gap-1 text-sm text-muted-foreground">
-                  @{m.username}
-                  <Sparkles className="size-3.5 text-[color:var(--realtor-amber)]" aria-label="Musa" />
-                </span>
-                {m.zone ? (
-                  <span className="mt-2 line-clamp-2 text-sm text-muted-foreground">
-                    {m.zone}
-                  </span>
+                </p>
+                {a.zone ? (
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{a.zone}</p>
                 ) : null}
               </Link>
             </li>
@@ -212,25 +202,50 @@ function MeetTheMusas() {
 
 function ForAdvisors() {
   return (
-    <section id="agentes" className="scroll-mt-24 bg-background pb-14 sm:pb-20">
-      <div className={shell}>
-        <div className="flex flex-col items-start gap-5 rounded-2xl bg-[color:var(--sage)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10 dark:bg-card">
+    <section id="agentes" className="scroll-mt-24 bg-background pt-4 pb-6 lg:pt-8 lg:pb-10">
+      <div className={cardShell}>
+        <div className="grid items-center gap-6 rounded-3xl bg-[#e7efea] px-5 py-6 sm:p-8 lg:grid-cols-2 lg:gap-10 lg:rounded-[32px] lg:px-12 lg:py-10 dark:bg-card">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h2 className="font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.8px] text-foreground lg:text-[34px]">
               ¿Eres asesor?
             </h2>
-            <p className="mt-2 max-w-[52ch] text-base text-muted-foreground">
+            <p className="mt-2 max-w-[48ch] text-[15px] leading-[1.5] text-[#4a5f58] dark:text-muted-foreground">
               Tu página pública, el sello de agente verificado, tus datos en
               cada tarjeta y formación para llegar a ser Musa.
             </p>
+            <Link
+              href="/suscripciones"
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-[#123b32] px-6 text-sm font-semibold text-white hover:bg-[#0c2b24] dark:bg-[#f2b705] dark:text-[#123b32]"
+            >
+              Conoce los beneficios
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </div>
-          <Link
-            href="/suscripciones"
-            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[color:var(--avila)] px-6 text-sm font-semibold text-white hover:bg-[#0c2b24] dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
-          >
-            Conoce los beneficios
-            <ArrowRight className="size-4" aria-hidden />
-          </Link>
+          {/* Vista previa de cómo se ve la página de un asesor. */}
+          <div aria-hidden className="hidden rounded-2xl bg-white p-5 shadow-[0_12px_30px_-18px_rgba(18,59,50,0.45)] sm:block dark:bg-background">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex size-12 items-center justify-center rounded-full bg-[#123b32] text-lg font-semibold text-white">
+                A
+              </span>
+              <div>
+                <p className="font-semibold text-foreground">Tu nombre</p>
+                <p className="text-sm text-muted-foreground">@tuusuario · Agente verificado</p>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              {[
+                ["12", "Publicados"],
+                ["3", "Exclusivas"],
+                ["5", "Vendidos"],
+              ].map(([n, label]) => (
+                <div key={label} className="rounded-xl bg-[#e7efea] py-2 dark:bg-card">
+                  <p className="text-lg font-bold text-foreground">{n}</p>
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">musasre.com/tuusuario</p>
+          </div>
         </div>
       </div>
     </section>

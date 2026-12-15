@@ -72,7 +72,7 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
 
   return (
     <section className="bg-background" aria-label="Inicio Musas">
-      <div className="mx-auto grid w-full max-w-[96rem] items-center gap-10 px-5 pt-8 pb-6 sm:px-8 sm:pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:px-12 lg:pt-16 lg:pb-12 xl:px-16">
+      <div className="mx-auto grid w-full max-w-[96rem] items-center gap-10 px-5 pt-8 pb-6 sm:px-8 sm:pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:px-12 lg:pt-12 lg:pb-8 xl:px-16">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}

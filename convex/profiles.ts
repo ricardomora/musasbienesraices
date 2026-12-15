@@ -418,20 +418,46 @@ export const migrateUsernames = internalMutation({
   },
 });
 
-/** Home → "Conoce a las Musas": agentes con nivel Musa y página pública. */
-export const listMusas = query({
+/**
+ * Home → "Conoce a las Musas": asesores con página pública y al menos un
+ * inmueble publicado. Musas primero, luego por cantidad de publicados (máx. 8).
+ */
+export const listFeaturedAgents = query({
   args: {},
   handler: async (ctx) => {
-    const users = await ctx.db.query("users").collect();
-    return users
-      .filter((u) => u.isMusa === true && !!u.username)
-      .sort((a, b) => (a.musaCertifiedAt ?? 0) - (b.musaCertifiedAt ?? 0))
-      .slice(0, 24)
-      .map((u) => ({
-        username: u.username!,
-        name: u.name ?? u.username!,
-        avatarUrl: u.avatarUrl ?? null,
-        zone: u.zone ?? null,
-      }));
+    const published = await ctx.db
+      .query("listings")
+      .withIndex("by_status", (q) => q.eq("status", "published"))
+      .collect();
+    const counts = new Map<Doc<"users">["_id"], number>();
+    for (const l of published) {
+      counts.set(l.ownerId, (counts.get(l.ownerId) ?? 0) + 1);
+    }
+    const agents = [];
+    for (const [ownerId, count] of counts) {
+      const user = await ctx.db.get(ownerId);
+      if (!user?.username) continue;
+      if (!(await hasPublicProfile(ctx, user))) continue;
+      const verified = await isRealtorPlanActiveForUser(
+        ctx,
+        user._id,
+        user.realtorVerified,
+      );
+      agents.push({
+        username: user.username,
+        name: user.name ?? user.username,
+        avatarUrl: user.avatarUrl ?? null,
+        zone: user.zone ?? null,
+        isMusa: user.isMusa === true,
+        verified,
+        listingCount: count,
+      });
+    }
+    return agents
+      .sort(
+        (a, b) =>
+          Number(b.isMusa) - Number(a.isMusa) || b.listingCount - a.listingCount,
+      )
+      .slice(0, 8);
   },
 });
