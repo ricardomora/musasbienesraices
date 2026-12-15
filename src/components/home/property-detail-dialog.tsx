@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  formatListingPrice,
   formatUsd,
   listingLocation,
   type Listing,
@@ -69,10 +70,7 @@ export function PropertyDetailDialog({
               <DialogDescription>{listing.description}</DialogDescription>
 
               <p className="text-2xl font-semibold tracking-tight text-foreground">
-                {formatUsd(listing.priceUsd)}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">
-                  USD
-                </span>
+                {formatListingPrice(listing)}
               </p>
 
               <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">

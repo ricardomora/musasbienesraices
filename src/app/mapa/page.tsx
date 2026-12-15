@@ -178,8 +178,8 @@ function MapExplore() {
                 {l.neighborhood} ·{" "}
                 {l.operationType === "alquiler" ? "Alquiler" : "Venta"}
                 {l.trustBadge === "musas_reviewed"
-                  ? " · Musas Revisado"
-                  : " · En verificación"}
+                  ? " · Revisado por Musas"
+                  : " · En revisión"}
               </p>
             </Link>
           </li>

@@ -12,6 +12,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ListingImage } from "@/components/listings/listing-image";
 import { CITIES } from "@/data/cities";
+import { formatPrice } from "@/lib/money";
 import type { LatLng } from "@/data/geo";
 import { LocationPickerLazy } from "@/components/explore/location-picker-lazy";
 import { SectorAutocomplete } from "@/components/sell/sector-autocomplete";
@@ -843,9 +844,8 @@ export function PublishWizard() {
                     {duplicate.title}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {duplicate.neighborhood} · USD{" "}
-                    {duplicate.priceUsd.toLocaleString("es-VE")}
-                    {duplicate.operationType === "alquiler" ? "/mes" : ""}
+                    {duplicate.neighborhood} ·{" "}
+                    {formatPrice(duplicate.priceUsd, duplicate.operationType)}
                   </span>
                 </span>
               </Link>
@@ -919,11 +919,11 @@ export function PublishWizard() {
           </div>
           <p className="text-xs text-muted-foreground">
             Al publicar, la ficha queda visible con el estado{" "}
-            <span className="text-foreground">En verificación</span>
+            <span className="text-foreground">En revisión</span>
             {form.operationType === "alquiler" ? " (alquiler USD/mes)" : ""}.
             Cuando el equipo la revise, verás el check verde{" "}
             <span className="text-emerald-600 dark:text-emerald-400">
-              Musas Revisado
+              Revisado por Musas
             </span>
             .{" "}
             {form.operationType === "venta" ? (

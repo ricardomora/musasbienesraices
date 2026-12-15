@@ -140,9 +140,11 @@ function MyListings() {
                   <p className="text-xs text-muted-foreground">{typeLabel}</p>
                   <p className="text-lg font-medium text-foreground">
                     {formatUsd(l.priceUsd)}
-                    <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                      USD{op === "alquiler" ? "/mes" : ""}
-                    </span>
+                    {op === "alquiler" ? (
+                      <span className="ml-1 text-sm font-normal text-muted-foreground">
+                        /mes
+                      </span>
+                    ) : null}
                   </p>
                   {(l.beds > 0 || l.baths > 0 || l.areaM2 > 0) && (
                     <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">

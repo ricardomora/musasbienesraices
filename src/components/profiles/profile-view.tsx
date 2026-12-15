@@ -327,10 +327,7 @@ export function ProfileView({ username }: { username: string }) {
                       </div>
                       <div className="space-y-1 p-3">
                         <p className="text-lg font-semibold text-foreground">
-                          {formatListingPrice(l)}{" "}
-                          <span className="text-xs font-normal text-muted-foreground">
-                            USD
-                          </span>
+                          {formatListingPrice(l)}
                         </p>
                         <p className="truncate text-sm font-medium text-foreground">
                           {l.title}

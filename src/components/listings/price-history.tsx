@@ -5,10 +5,9 @@ import { useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { formatUsd } from "@/lib/money";
 
-function usd(n: number) {
-  return `$${n.toLocaleString("es-VE", { maximumFractionDigits: 0 })}`;
-}
+const usd = formatUsd;
 
 function shortDate(ts: number) {
   return new Date(ts)

@@ -16,7 +16,7 @@ export function HowItWorks(_props: HowItWorksProps = {}) {
         <div className="mx-auto flex w-full max-w-[96rem] flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:px-8 lg:px-12 xl:px-16">
           <div>
             <h2 className="text-xl font-semibold text-foreground sm:text-2xl">
-              Porque elegir una Musa es una buena decisión
+              Por qué elegir una Musa es una buena decisión
             </h2>
             <p className="mt-1.5 max-w-lg text-sm text-muted-foreground">
               Vender, alquilar o comprar por tu cuenta puede ser estresante. Una

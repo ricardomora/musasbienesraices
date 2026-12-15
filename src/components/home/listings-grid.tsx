@@ -29,6 +29,7 @@ import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
 import { LevelBadge } from "@/components/profiles/musa-badge";
 import { ListingsMapLazy } from "@/components/explore/listings-map-lazy";
 import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
+import { formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 function whatsappHref(raw: string) {
@@ -37,10 +38,9 @@ function whatsappHref(raw: string) {
 }
 
 function formatCardPrice(listing: Listing) {
-  const amount = listing.priceUsd.toLocaleString("en-US");
   const suffix =
     listingOperation(listing) === "alquiler" ? "/mes" : "";
-  return { amount: `$${amount}`, suffix };
+  return { amount: formatUsd(listing.priceUsd), suffix };
 }
 
 type TypeFilter = "todos" | PropertyType;
@@ -356,7 +356,7 @@ export function ListingsGrid({
                         <LevelBadge isMusa variant="overlay" />
                       ) : realtorVerified ? (
                         <span className="inline-flex items-center rounded-full border border-[color:var(--realtor-amber)] bg-ink/80 px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-[color:var(--realtor-amber)] uppercase backdrop-blur-md">
-                          Realtor calificado
+                          Agente verificado
                         </span>
                       ) : null}
                     </div>
@@ -390,9 +390,11 @@ export function ListingsGrid({
                   <div className="space-y-2 px-1.5 pt-4 pb-2">
                     <p className="text-[1.55rem] leading-none font-semibold tracking-tight text-foreground">
                       {price.amount}
-                      <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                        USD{price.suffix}
-                      </span>
+                      {price.suffix ? (
+                        <span className="ml-1 text-sm font-normal text-muted-foreground">
+                          {price.suffix}
+                        </span>
+                      ) : null}
                     </p>
                     <h3 className="text-lg font-semibold tracking-tight text-foreground">
                       {listing.title}
@@ -419,7 +421,7 @@ export function ListingsGrid({
                       {listing.baths > 0 ? (
                         <span className="inline-flex items-center gap-1.5">
                           <Bath className="size-3.5" aria-hidden />
-                          {listing.baths} baños
+                          {listing.baths} {listing.baths === 1 ? "baño" : "baños"}
                         </span>
                       ) : null}
                       {(listing.beds > 0 || listing.baths > 0) &&
@@ -475,7 +477,7 @@ export function ListingsGrid({
                           </p>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          {isMusa ? "Musa ✦" : "Realtor Calificado"}
+                          {isMusa ? "Musa ✦" : "Agente verificado"}
                           {listing.ownerUsername
                             ? ` · @${listing.ownerUsername}`
                             : ""}

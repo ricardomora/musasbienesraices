@@ -12,6 +12,7 @@ import {
   Ruler,
 } from "lucide-react";
 import {
+  formatListingPrice,
   formatUsd,
   LISTINGS,
   listingLocation,
@@ -65,8 +66,7 @@ export function LocalListingDetail({ slug }: { slug: string }) {
         </h1>
         <p className="mt-4 text-muted-foreground">{listing.description}</p>
         <p className="mt-4 text-2xl font-semibold text-foreground">
-          {formatUsd(listing.priceUsd)}{" "}
-          <span className="text-sm font-normal text-muted-foreground">USD</span>
+          {formatListingPrice(listing)}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground">
