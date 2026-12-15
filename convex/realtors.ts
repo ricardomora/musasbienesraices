@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { ensureUsername } from "./lib/username";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin, requireUser } from "./lib";
 import {
@@ -161,6 +162,7 @@ export const approvePaymentAndActivate = mutation({
       realtorVerifiedAt: now,
       realtorVerifiedBy: admin._id,
     });
+    await ensureUsername(ctx, row.userId);
     const endsLabel = new Date(periodEndsAt).toLocaleDateString("es-VE");
     await ctx.db.insert("notifications", {
       userId: row.userId,
@@ -372,6 +374,7 @@ export const updateStatus = mutation({
         realtorVerifiedAt: now,
         realtorVerifiedBy: admin._id,
       });
+      await ensureUsername(ctx, row.userId);
       await ctx.db.insert("notifications", {
         userId: row.userId,
         title: "Plan Agente aprobado",
@@ -414,6 +417,7 @@ export const setVerified = mutation({
       realtorVerifiedAt: args.verified ? Date.now() : undefined,
       realtorVerifiedBy: args.verified ? admin._id : undefined,
     });
+    if (args.verified) await ensureUsername(ctx, args.userId);
     return args.userId;
   },
 });

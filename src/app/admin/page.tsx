@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import { BackendGate } from "@/components/system/backend-gate";
+import { AdminUsersLevels } from "@/components/profiles/admin-users-levels";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import {
   packageName,
@@ -439,6 +440,8 @@ function AdminPanel() {
           </ul>
         )}
       </section>
+
+      <AdminUsersLevels />
 
       <section>
         <h2 className="text-lg font-semibold text-foreground">

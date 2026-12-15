@@ -20,6 +20,8 @@ export type MusasListingCard = {
   ownerName?: string;
   ownerAvatarUrl?: string;
   ownerRealtorVerified?: boolean;
+  ownerIsMusa?: boolean;
+  ownerUsername?: string | null;
   ownerContactPhone?: string;
   priceUsd: number;
   administrationUsd: number;
@@ -105,6 +107,8 @@ export function usePublishedListings(filters: {
     ownerName: row.ownerName,
     ownerAvatarUrl: row.ownerAvatarUrl,
     ownerRealtorVerified: row.ownerRealtorVerified,
+    ownerIsMusa: row.ownerIsMusa,
+    ownerUsername: row.ownerUsername,
     ownerContactPhone: row.ownerContactPhone,
     priceUsd: row.priceUsd,
     administrationUsd: row.administrationUsd,

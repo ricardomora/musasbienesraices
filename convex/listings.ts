@@ -19,7 +19,12 @@ function listingOperation(
 
 type OwnerCache = Map<
   Id<"users">,
-  { owner: Doc<"users"> | null; realtor: boolean }
+  {
+    owner: Doc<"users"> | null;
+    realtor: boolean;
+    /** Usuario público solo si la cuenta tiene página. */
+    username: string | null;
+  }
 >;
 
 async function enrichPublishedListing(
@@ -37,10 +42,13 @@ async function enrichPublishedListing(
           owner.realtorVerified,
         )
       : false;
-    cached = { owner, realtor };
+    const hasPage =
+      !!owner?.username &&
+      (realtor || owner.isMusa === true || owner.role === "admin");
+    cached = { owner, realtor, username: hasPage ? owner!.username! : null };
     ownerCache.set(listing.ownerId, cached);
   }
-  const { owner, realtor } = cached;
+  const { owner, realtor, username } = cached;
   const listingIg = listing.contactInstagram?.trim() || "";
   const ownerIg = owner?.contactInstagram?.trim() || "";
   return {
@@ -51,6 +59,8 @@ async function enrichPublishedListing(
     ownerAccountKind: owner?.accountKind ?? null,
     ownerRealtorVerified: realtor,
     ownerContactPhone: owner?.contactPhone,
+    ownerIsMusa: owner?.isMusa === true,
+    ownerUsername: username,
   };
 }
 
@@ -139,10 +149,14 @@ export const listPublished = query({
 
     const sorted = items.sort((a, b) => b.updatedAt - a.updatedAt);
     const ownerCache: OwnerCache = new Map();
-    return await Promise.all(
+    const enriched = await Promise.all(
       sorted.map((listing) =>
         enrichPublishedListing(ctx, listing, ownerCache),
       ),
+    );
+    // Paso 2: dentro del mismo filtro, los inmuebles de Musas van primero.
+    return enriched.sort(
+      (a, b) => Number(b.ownerIsMusa) - Number(a.ownerIsMusa),
     );
   },
 });
