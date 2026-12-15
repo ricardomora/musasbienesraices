@@ -26,7 +26,7 @@ import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
 import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
 import { ListingsMapLazy } from "@/components/explore/listings-map-lazy";
-import { instagramHref } from "@/lib/clerk-redirect";
+import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
 import { cn } from "@/lib/utils";
 
 function whatsappHref(raw: string) {
@@ -441,7 +441,7 @@ export function ListingsGrid({
                         {listing.ownerAvatarUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={listing.ownerAvatarUrl}
+                            src={clerkAvatarSrc(listing.ownerAvatarUrl)}
                             alt=""
                             className="size-10 rounded-full object-cover"
                           />

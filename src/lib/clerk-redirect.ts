@@ -37,3 +37,18 @@ export function normalizeInstagram(raw: string): string {
   }
   return trimmed.startsWith("@") ? trimmed : `@${trimmed.replace(/^@/, "")}`;
 }
+
+/**
+ * Pide a img.clerk.com el avatar ya reducido (por defecto 80px = 40px @2x).
+ * Otras URLs se devuelven sin cambios.
+ */
+export function clerkAvatarSrc(url: string, width = 80): string {
+  try {
+    const u = new URL(url);
+    if (u.hostname !== "img.clerk.com") return url;
+    u.searchParams.set("width", String(width));
+    return u.toString();
+  } catch {
+    return url;
+  }
+}

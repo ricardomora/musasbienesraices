@@ -32,7 +32,7 @@ import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
 import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
 import { AppChrome } from "@/components/system/app-chrome";
-import { instagramHref } from "@/lib/clerk-redirect";
+import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
 import {
   REPORT_REASONS,
   type ReportReasonId,
@@ -204,7 +204,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
               {listing.ownerAvatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={listing.ownerAvatarUrl}
+                  src={clerkAvatarSrc(listing.ownerAvatarUrl)}
                   alt=""
                   className="size-10 shrink-0 rounded-full border border-emerald-500/40 object-cover"
                 />

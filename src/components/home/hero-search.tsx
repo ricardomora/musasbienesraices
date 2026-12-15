@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Home,
@@ -20,6 +20,24 @@ import {
   PROPERTY_TYPE_PLURAL,
 } from "@/lib/property-types";
 import { cn } from "@/lib/utils";
+
+/** true/false según la clase `dark` de <html>; null en el render del servidor. */
+function subscribeHtmlClass(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  return () => observer.disconnect();
+}
+
+function useHtmlDarkClass(): boolean | null {
+  return useSyncExternalStore<boolean | null>(
+    subscribeHtmlClass,
+    () => document.documentElement.classList.contains("dark"),
+    () => null,
+  );
+}
 
 export type HeroSearchValues = {
   mode: "comprar" | "alquilar" | "favoritos";
@@ -59,6 +77,7 @@ export function HeroSearch({
 }: HeroSearchProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const heroDark = useHtmlDarkClass();
   const operation: OperationType =
     values.mode === "alquilar" ? "alquiler" : "venta";
   const budgetOptions = budgetsForOperation(operation);
@@ -78,28 +97,24 @@ export function HeroSearch({
         }}
       >
         <div className="absolute inset-0 overflow-hidden">
-          {/* Day / dusk same crop — only opacity flips with theme (cambio de luz). */}
+          {/* Día / atardecer, mismo encuadre. Solo se monta la imagen del tema activo
+              (leído de la clase `dark` de <html>, que fija el script de layout.tsx antes
+              del primer pintado), así el navegador nunca descarga las dos. */}
           <div className="absolute inset-0 w-full">
-            <Image
-              src="/home-hero-day.jpg"
-              alt=""
-              fill
-              priority
-              quality={90}
-              sizes="100vw"
-              className="h-full w-full object-cover object-[62%_38%] opacity-100 transition-opacity duration-700 ease-out dark:opacity-0"
-              aria-hidden
-            />
-            <Image
-              src="/home-hero.jpg"
-              alt=""
-              fill
-              priority
-              quality={100}
-              sizes="100vw"
-              className="h-full w-full object-cover object-[62%_38%] opacity-0 transition-opacity duration-700 ease-out dark:opacity-100"
-              aria-hidden
-            />
+            {heroDark !== null ? (
+              <Image
+                key={heroDark ? "dusk" : "day"}
+                src={heroDark ? "/home-hero.jpg" : "/home-hero-day.jpg"}
+                alt=""
+                fill
+                loading="eager"
+                fetchPriority="high"
+                quality={75}
+                sizes="100vw"
+                className="h-full w-full object-cover object-[62%_38%] animate-in fade-in duration-700"
+                aria-hidden
+              />
+            ) : null}
           </div>
 
           <div
