@@ -249,6 +249,18 @@ html.dark {
     transform: scale(0.98);
   }
 
+  /* Placeholder while a listing photo loads (ListingImage). */
+  .listing-image-shimmer {
+    background: linear-gradient(
+      100deg,
+      color-mix(in oklab, var(--muted) 85%, transparent) 30%,
+      color-mix(in oklab, var(--foreground) 8%, var(--muted)) 50%,
+      color-mix(in oklab, var(--muted) 85%, transparent) 70%
+    );
+    background-size: 200% 100%;
+    animation: listing-image-shimmer 1.4s ease-in-out infinite;
+  }
+
   .mask-fade-bottom {
     mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
   }
@@ -293,7 +305,20 @@ html.dark select:not([multiple]) {
   }
 }
 
+@keyframes listing-image-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .listing-image-shimmer {
+    animation: none;
+  }
+
   body {
     transition: none;
   }

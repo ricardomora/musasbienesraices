@@ -2,6 +2,7 @@
 
 import { ImagePlus } from "lucide-react";
 import { toast } from "sonner";
+import { compressImages } from "@/lib/compress-image";
 import { UploadButton, uploadThingFileUrl } from "@/lib/uploadthing";
 
 type ListingImageUploadButtonProps = {
@@ -45,6 +46,7 @@ export function ListingImageUploadButton({
             "ut-ready:bg-neon ut-ready:text-primary-foreground ut-uploading:cursor-not-allowed rounded-full border-0 bg-neon px-5 py-2.5 text-sm font-semibold text-primary-foreground after:bg-neon/80 focus-within:ring-neon",
           allowedContent: "text-xs text-muted-foreground",
         }}
+        onBeforeUploadBegin={compressImages}
         onClientUploadComplete={(res) => {
           const urls = res
             .map((f) => uploadThingFileUrl(f))

@@ -29,6 +29,7 @@ import {
 } from "@/data/listings";
 import { useAuthFavorites } from "@/hooks/use-auth-favorites";
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
+import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
 import { AppChrome } from "@/components/system/app-chrome";
 import { instagramHref } from "@/lib/clerk-redirect";
@@ -96,6 +97,8 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
     listing.images.length > 0 ? listing.images : ["/villa-dusk.png"];
   const safeIndex = Math.min(activeImage, gallery.length - 1);
   const image = gallery[safeIndex] ?? gallery[0];
+  const nextImage =
+    gallery.length > 1 ? gallery[(safeIndex + 1) % gallery.length] : null;
   const contactNumber =
     listing.contactWhatsapp?.trim() ||
     listing.ownerContactPhone?.trim() ||
@@ -127,13 +130,25 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
         </Link>
 
         <div className="relative mt-6 overflow-hidden rounded-2xl border border-border bg-muted/30">
-          <div className="relative flex min-h-[220px] max-h-[70vh] items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="relative aspect-[4/3] max-h-[70vh] w-full">
+            <ListingImage
               src={image}
               alt={listing.alt ?? listing.title}
-              className="max-h-[70vh] w-full object-contain"
+              sizes="(max-width: 768px) 100vw, 768px"
+              fit="contain"
+              preload={safeIndex === 0}
             />
+            {nextImage ? (
+              // Warm the next photo so the gallery switches without a blank wait.
+              <div className="pointer-events-none invisible absolute inset-0" aria-hidden>
+                <ListingImage
+                  src={nextImage}
+                  alt=""
+                  sizes="(max-width: 768px) 100vw, 768px"
+                  fit="contain"
+                />
+              </div>
+            ) : null}
           </div>
           {listing.status === "published" ? (
             <ListingTrustBadge
@@ -158,8 +173,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
                   }`}
                   aria-label={`Foto ${i + 1}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" className="max-h-full max-w-full object-contain" />
+                  <ListingImage src={src} alt="" sizes="64px" />
                 </button>
               </li>
             ))}

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState, type MouseEvent } from "react";
 import {
   Bath,
@@ -24,6 +23,7 @@ import {
   type PropertyType,
 } from "@/data/listings";
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
+import { ListingImage } from "@/components/listings/listing-image";
 import { ListingTrustBadge } from "@/components/listings/listing-trust-badge";
 import { ListingsMapLazy } from "@/components/explore/listings-map-lazy";
 import { instagramHref } from "@/lib/clerk-redirect";
@@ -53,9 +53,12 @@ function listingGallery(listing: Listing): string[] {
 function ListingCardGallery({
   listing,
   onOpen,
+  preload = false,
 }: {
   listing: Listing;
   onOpen: () => void;
+  /** First card in the grid: likely LCP on mobile. */
+  preload?: boolean;
 }) {
   const photos = listingGallery(listing);
   const [index, setIndex] = useState(0);
@@ -78,13 +81,12 @@ function ListingCardGallery({
         onClick={onOpen}
         className="absolute inset-0 z-0"
       >
-        <Image
+        <ListingImage
           src={current}
           alt={listing.alt}
-          fill
-          className="object-cover transition duration-500 ease-out hover:scale-[1.03]"
-          sizes="(max-width: 768px) 100vw, 33vw"
-          unoptimized={current.startsWith("http")}
+          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+          preload={preload && safeIndex === 0}
+          className="transition-[opacity,transform] hover:scale-[1.03]"
         />
       </button>
 
@@ -302,7 +304,7 @@ export function ListingsGrid({
           </div>
         ) : (
           <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {listings.map((listing) => {
+            {listings.map((listing, listingIndex) => {
               const liked = isFavorite(listing.id);
               const isAlquiler = listingOperation(listing) === "alquiler";
               const opLabel = isAlquiler ? "En alquiler" : "En venta";
@@ -341,6 +343,7 @@ export function ListingsGrid({
                     <ListingCardGallery
                       listing={listing}
                       onOpen={() => onSelectListing(listing)}
+                      preload={listingIndex === 0}
                     />
 
                     <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[75%] flex-wrap gap-1.5">

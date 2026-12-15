@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Trash2, Star } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { ListingImage } from "@/components/listings/listing-image";
 import { CITIES } from "@/data/cities";
 import type { LatLng } from "@/data/geo";
 import { LocationPickerLazy } from "@/components/explore/location-picker-lazy";
@@ -593,12 +594,9 @@ export function PublishWizard() {
                     key={src}
                     className="group relative overflow-hidden rounded-lg border border-border bg-muted/40"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={src}
-                      alt=""
-                      className="mx-auto max-h-56 w-full object-contain"
-                    />
+                    <div className="relative aspect-[4/3] w-full">
+                      <ListingImage src={src} alt="" sizes="(max-width: 640px) 50vw, 240px" fit="contain" />
+                    </div>
                     {index === 0 ? (
                       <span className="absolute left-2 top-2 rounded-full bg-neon px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
                         Principal

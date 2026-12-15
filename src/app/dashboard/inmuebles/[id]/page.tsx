@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
+import { ListingImage } from "@/components/listings/listing-image";
 import { BackendGate } from "@/components/system/backend-gate";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { ListingPreferentialModule } from "@/components/dashboard/listing-preferential-module";
@@ -321,12 +322,9 @@ function EditListing() {
                   key={src}
                   className="relative overflow-hidden rounded-lg border border-border bg-muted/40"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={src}
-                    alt=""
-                    className="mx-auto max-h-48 w-full object-contain"
-                  />
+                  <div className="relative aspect-[4/3] w-full">
+                    <ListingImage src={src} alt="" sizes="(max-width: 640px) 50vw, 240px" fit="contain" />
+                  </div>
                   <button
                     type="button"
                     onClick={() =>

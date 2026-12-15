@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import {
@@ -12,6 +11,7 @@ import {
   Ruler,
 } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
+import { ListingImage } from "@/components/listings/listing-image";
 import { BackendGate } from "@/components/system/backend-gate";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import {
@@ -90,13 +90,10 @@ function MyListings() {
                 className="overflow-hidden rounded-xl border border-border bg-card"
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-muted/40">
-                  <Image
+                  <ListingImage
                     src={cover}
                     alt={l.alt ?? l.title}
-                    fill
-                    className="object-cover"
                     sizes="(max-width: 768px) 100vw, 33vw"
-                    unoptimized={cover.startsWith("http")}
                   />
                   <div className="absolute left-3 top-3 flex flex-col gap-1.5">
                     <span className="rounded-md bg-ink/75 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-md">
