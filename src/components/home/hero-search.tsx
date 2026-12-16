@@ -39,8 +39,8 @@ const QUICK_TYPES = [
 ] as const;
 
 /**
- * Hero del home (Araguaney): titular, buscador y filtros rápidos a la
- * izquierda; la foto en una columna redondeada a la derecha (solo escritorio).
+ * Hero del home (Vino, prueba con fondo): la foto de día o de atardecer a todo
+ * el ancho, con un velo vino; titular, buscador y filtros rápidos encima.
  * Buscar lleva a /buscar con lo escrito y la operación elegida.
  */
 export function HeroSearch({ favoriteCount }: HeroSearchProps) {
@@ -60,28 +60,48 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
     return qs ? `/buscar?${qs}` : "/buscar";
   };
 
-  const chip = (active: boolean, yellow = false) =>
+  const chip = (active: boolean) =>
     cn(
-      "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium transition-colors",
+      "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium backdrop-blur-sm transition-colors",
       active
-        ? yellow
-          ? "bg-[color:var(--araguaney)] text-[color:var(--avila)]"
-          : "bg-[color:var(--avila)] text-white dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
-        : "bg-[color:var(--sage)] text-[color:var(--avila)] hover:bg-[#ecdfcb] dark:bg-white/10 dark:text-white dark:hover:bg-white/15",
+        ? "bg-[#75152e] text-white ring-1 ring-[#f3e5c5]/40"
+        : "bg-[#f3e5c5]/85 text-[#340e15] hover:bg-[#f3e5c5]",
     );
 
   return (
-    <section className="bg-background" aria-label="Inicio Musas">
-      <div className="mx-auto grid w-full max-w-[96rem] items-center gap-10 px-5 pt-8 pb-6 sm:px-8 sm:pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:px-12 lg:pt-12 lg:pb-8 xl:px-16">
+    <section className="relative isolate overflow-hidden bg-[#340e15]" aria-label="Inicio Musas">
+      {/* Fondo a todo el ancho: día en tema claro, atardecer en oscuro. Solo se
+          monta la imagen del tema activo, así el navegador no descarga las dos. */}
+      <div className="absolute inset-0 -z-10" aria-hidden>
+        {heroDark !== null ? (
+          <Image
+            key={heroDark ? "dusk" : "day"}
+            src={heroDark ? "/home-hero.jpg" : "/home-hero-day.jpg"}
+            alt=""
+            fill
+            loading="eager"
+            fetchPriority="high"
+            quality={75}
+            sizes="100vw"
+            className="object-cover object-[62%_40%] animate-in fade-in duration-700"
+          />
+        ) : null}
+        {/* Velo vino para que el texto se lea: parejo en móvil, de izquierda a
+            derecha en escritorio. */}
+        <div className="absolute inset-0 bg-[rgba(52,14,21,0.68)] lg:bg-transparent lg:bg-[linear-gradient(90deg,rgba(52,14,21,0.85)_0%,rgba(52,14,21,0.68)_50%,rgba(52,14,21,0.25)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-background sm:h-28" />
+      </div>
+      <div className="mx-auto w-full max-w-[96rem] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-20 lg:px-12 lg:pt-20 lg:pb-28 xl:px-16">
         <motion.div
+          className="max-w-[40rem]"
           initial={reduce ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease }}
         >
-          <h1 className="max-w-[15ch] text-[2.5rem] leading-[1.02] sm:text-[2.75rem] font-bold tracking-[-0.03em] text-foreground lg:text-[4.25rem]">
+          <h1 className="max-w-[15ch] text-[2.5rem] leading-[1.02] font-bold tracking-[-0.03em] text-[#f3e5c5] [text-shadow:0_2px_18px_rgba(52,14,21,0.45)] sm:text-[2.75rem] lg:text-[4.25rem]">
             Detrás de cada inmueble hay una mujer que responde por él.
           </h1>
-          <p className="mt-4 max-w-[44ch] text-base sm:mt-5 sm:text-lg leading-relaxed text-muted-foreground">
+          <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-[#f3e5c5]/90 [text-shadow:0_1px_10px_rgba(52,14,21,0.5)] sm:mt-5 sm:text-lg">
             Cada inmueble aparece una sola vez, con su precio real y con quien
             de verdad lo representa.
           </p>
@@ -94,20 +114,20 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
               router.push(buscarHref());
             }}
           >
-            <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#faf5ec] px-4 dark:bg-white/10">
-              <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#faf6ef] px-4 shadow-sm">
+              <Search className="size-4 shrink-0 text-[#6e555a]" aria-hidden />
               <span className="sr-only">Buscar</span>
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Busca por zona, tipo o precio"
-                className="w-full min-w-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+                className="w-full min-w-0 bg-transparent text-[15px] text-[#340e15] outline-none placeholder:text-[#6e555a]"
               />
             </label>
             <button
               type="submit"
-              className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[color:var(--avila)] px-5 text-[15px] font-semibold text-white hover:bg-[#4f0d1e] sm:px-7 dark:bg-[color:var(--araguaney)] dark:text-[color:var(--avila)]"
+              className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[#75152e] px-5 text-[15px] font-semibold text-white shadow-sm ring-1 ring-[#f3e5c5]/30 hover:bg-[#5c1024] sm:px-7"
             >
               Buscar
             </button>
@@ -127,7 +147,7 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
                   role="radio"
                   aria-checked={op === value}
                   onClick={() => setOp(value)}
-                  className={chip(op === value, true)}
+                  className={chip(op === value)}
                 >
                   {label}
                 </button>
@@ -154,23 +174,6 @@ export function HeroSearch({ favoriteCount }: HeroSearchProps) {
           </div>
         </motion.div>
 
-        {/* La foto del hero, en su columna. En móvil se oculta para que la
-            primera tarjeta quede cerca. */}
-        <div className="relative hidden h-[480px] overflow-hidden rounded-[28px] lg:block">
-          {heroDark !== null ? (
-            <Image
-              key={heroDark ? "dusk" : "day"}
-              src={heroDark ? "/home-hero.jpg" : "/home-hero-day.jpg"}
-              alt="Casa con piscina y vista al Ávila"
-              fill
-              loading="eager"
-              fetchPriority="high"
-              quality={75}
-              sizes="(min-width: 1024px) 45vw, 0px"
-              className="object-cover object-[62%_40%]"
-            />
-          ) : null}
-        </div>
       </div>
     </section>
   );
