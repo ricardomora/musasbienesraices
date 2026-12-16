@@ -48,7 +48,7 @@ export function ListingTrustBadge({
         title="Musas revisó fotos, precio USD y contacto — no es certificación legal."
       >
         <GreenCheck solid={variant === "overlay"} />
-        Musas Revisado
+        Revisado por Musas
         {dateLabel && variant === "overlay" ? (
           <span className="font-normal opacity-90">· {dateLabel}</span>
         ) : null}
@@ -67,7 +67,7 @@ export function ListingTrustBadge({
       )}
       title="Publicado y visible. El equipo Musas aún no lo revisó."
     >
-      En verificación
+      En revisión
     </span>
   );
 }

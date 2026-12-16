@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { MusasLogo } from "@/components/brand/musas-logo";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
-import { Home, LayoutDashboard } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -43,16 +44,12 @@ export function AppChrome({
           <Link
             href="/"
             className={cn(
-              "interactive-surface inline-flex items-center gap-2.5",
-              overlay ? "text-white" : "text-foreground",
+              "interactive-surface inline-flex items-center",
+              overlay ? "text-[#f3e5c5]" : "text-primary",
             )}
+            aria-label="Musas, inicio"
           >
-            <span className="inline-flex size-8 items-center justify-center rounded-full border border-neon/45 text-neon">
-              <Home className="size-3.5" aria-hidden />
-            </span>
-            <span className="text-[17px] font-semibold tracking-tight">
-              musas<span className="text-neon">.</span>
-            </span>
+            <MusasLogo className="h-7 w-auto sm:h-8" />
           </Link>
 
           <nav
@@ -61,7 +58,7 @@ export function AppChrome({
               overlay ? "text-white/80" : "text-muted-foreground",
             )}
           >
-            <Link href="/#inmuebles" className="hover:text-foreground">
+            <Link href="/buscar" className="hover:text-foreground">
               Explorar
             </Link>
             <Link href="/mapa" className="hover:text-foreground">

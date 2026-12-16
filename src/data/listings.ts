@@ -1,5 +1,5 @@
 import { cityName, type CityId } from "./cities";
-import { formatUsd } from "@/lib/money";
+import { formatPrice } from "@/lib/money";
 import type { PropertyType } from "@/lib/property-types";
 
 export type { PropertyType } from "@/lib/property-types";
@@ -40,6 +40,8 @@ export type Listing = {
   features: string[];
   lat?: number;
   lng?: number;
+  /** Última actualización (Convex), para ordenar por recientes. */
+  updatedAt?: number;
 };
 
 export type BudgetOption = {
@@ -125,7 +127,7 @@ export const QUICK_SEARCH_CHIPS: {
     cityId: "caracas",
     sector: "Los Palos Grandes",
   },
-  { id: "validados", label: "Musas Revisado", verifiedOnly: true },
+  { id: "validados", label: "Revisado por Musas", verifiedOnly: true },
 ];
 
 export const LISTINGS: Listing[] = [
@@ -429,8 +431,7 @@ export type SearchFilters = {
 export function formatListingPrice(
   listing: Pick<Listing, "priceUsd" | "operationType">,
 ): string {
-  const base = formatUsd(listing.priceUsd);
-  return listingOperation(listing) === "alquiler" ? `${base}/mes` : base;
+  return formatPrice(listing.priceUsd, listingOperation(listing));
 }
 
 export function listingLocation(listing: Listing): string {

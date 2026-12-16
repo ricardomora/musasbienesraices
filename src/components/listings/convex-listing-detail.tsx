@@ -120,14 +120,14 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
       : `${siteBase}/inmuebles/${listing.slug}`;
   const op = listingOperation(listing);
   const shareWa = `https://wa.me/?text=${encodeURIComponent(
-    `${listing.title} — ${formatListingPrice(listing)} USD en Musas (${op})\n${pageUrl}`,
+    `${listing.title} — ${formatListingPrice(listing)} en Musas (${op})\n${pageUrl}`,
   )}`;
   return (
     <AppChrome>
-    <main className="flex-1 bg-background pb-20">
+    <main className="flex-1 bg-background pb-32 sm:pb-20">
       <div className="mx-auto max-w-3xl px-5 pt-8 sm:px-8">
         <Link
-          href="/#inmuebles"
+          href="/buscar"
           className="interactive-surface inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-neon"
         >
           <ArrowLeft className="size-4" /> Volver
@@ -191,83 +191,85 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
           {listing.title}
         </h1>
-        <p className="mt-2 text-xs tracking-wide text-muted-foreground uppercase">
-          {op === "alquiler" ? "Alquiler · USD / mes" : "Venta · USD"}
-          {listing.badge ? ` · ${listing.badge}` : ""}
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="text-sm text-muted-foreground">
+            {op === "alquiler" ? "Alquiler" : "Venta"}
+            {listing.badge ? ` · ${listing.badge}` : ""} ·
+          </span>
+          <span className="text-3xl font-semibold tracking-tight text-foreground">
+            {formatListingPrice(listing)}
+          </span>
         </p>
+        <PriceHistory listingId={listing._id} />
         {showAgent ? (
           <div
-            className="mt-5 rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/5 px-4 py-3.5 shadow-[0_0_0_1px_rgba(16,185,129,0.12)]"
+            className="mt-5 rounded-2xl border border-primary/25 bg-card px-4 py-3.5 shadow-sm"
             title="Agente con Plan Agente aprobado por Musas. No certifica la propiedad."
           >
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              {listing.ownerIsMusa ? (
-                <LevelBadge isMusa />
-              ) : (
-                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-emerald-600 uppercase dark:text-emerald-400">
-                  <ShieldCheck className="size-3.5" aria-hidden />
-                  Realtor verificado
-                </p>
-              )}
+              <LevelBadge
+                isMusa={listing.ownerIsMusa === true}
+                realtorVerified
+              />
             </div>
-            <div className="flex items-center gap-3 overflow-x-auto">
+            <div className="flex items-center gap-3">
               {listing.ownerAvatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={clerkAvatarSrc(listing.ownerAvatarUrl)}
+                  src={clerkAvatarSrc(listing.ownerAvatarUrl, 96)}
                   alt=""
-                  className="size-10 shrink-0 rounded-full border border-emerald-500/40 object-cover"
+                  className="size-12 shrink-0 rounded-full border border-primary/20 object-cover object-top"
                 />
               ) : (
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                  {(listing.ownerName ?? "R").slice(0, 1).toUpperCase()}
+                <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-secondary text-base font-semibold text-primary">
+                  {(listing.ownerName ?? "A").slice(0, 1).toUpperCase()}
                 </span>
               )}
-              <div className="min-w-0 shrink">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-medium text-foreground">
+                  {listing.ownerName ?? "Agente Musas"}
+                </p>
                 {listing.ownerUsername ? (
-                  <Link
-                    href={`/${listing.ownerUsername}`}
-                    className="block truncate text-sm font-medium text-foreground hover:text-neon"
-                  >
-                    {listing.ownerName ?? "Agente Musas"}
-                  </Link>
-                ) : (
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {listing.ownerName ?? "Agente Musas"}
+                  <p className="truncate text-sm text-muted-foreground">
+                    @{listing.ownerUsername}
                   </p>
-                )}
-                {listing.ownerUsername ? (
-                  <Link
-                    href={`/${listing.ownerUsername}`}
-                    className="block truncate text-xs text-muted-foreground hover:text-neon"
-                  >
-                    @{listing.ownerUsername} · ver perfil
-                  </Link>
                 ) : null}
               </div>
-              {wa ? (
-                <a
-                  href={wa}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="interactive-surface ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-3.5 text-xs font-medium text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+              {listing.ownerUsername ? (
+                <Link
+                  href={`/${listing.ownerUsername}`}
+                  className="shrink-0 text-sm font-medium text-neon hover:underline"
                 >
-                  <WhatsAppIcon className="size-3.5" aria-hidden />
-                  WhatsApp
-                </a>
+                  Ver perfil
+                </Link>
+              ) : null}
+            </div>
+            {wa || ig ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {wa ? (
+                  <a
+                    href={wa}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="interactive-surface inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-primary/30 bg-secondary px-4 text-sm font-medium text-primary hover:bg-accent sm:flex-none"
+                  >
+                    <WhatsAppIcon className="size-4" aria-hidden />
+                    WhatsApp
+                  </a>
                 ) : null}
                 {ig ? (
                   <a
                     href={ig}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`interactive-surface inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-3.5 text-xs font-medium text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300 ${wa ? "" : "ml-auto"}`}
+                    className="interactive-surface inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-primary/30 bg-secondary px-4 text-sm font-medium text-primary hover:bg-accent sm:flex-none"
                   >
-                    <InstagramIcon className="size-3.5" aria-hidden />
+                    <InstagramIcon className="size-4" aria-hidden />
                     Instagram
                   </a>
                 ) : null}
-            </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
         {listing.representation === "exclusive_agent" ? (
@@ -295,21 +297,18 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
           </p>
         ) : null}
         <p className="mt-4 text-muted-foreground">{listing.description}</p>
-        <p className="mt-4 text-2xl font-semibold text-foreground">
-          {formatListingPrice(listing)}{" "}
-          <span className="text-sm font-normal text-muted-foreground">USD</span>
-        </p>
-        <PriceHistory listingId={listing._id} />
 
         <div className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground">
           {listing.beds > 0 ? (
             <span className="inline-flex items-center gap-1.5">
-              <BedDouble className="size-3.5" /> {listing.beds} habitaciones
+              <BedDouble className="size-3.5" /> {listing.beds}{" "}
+              {listing.beds === 1 ? "habitación" : "habitaciones"}
             </span>
           ) : null}
           {listing.baths > 0 ? (
             <span className="inline-flex items-center gap-1.5">
-              <Bath className="size-3.5" /> {listing.baths} baños
+              <Bath className="size-3.5" /> {listing.baths}{" "}
+              {listing.baths === 1 ? "baño" : "baños"}
             </span>
           ) : null}
           {listing.areaM2 > 0 ? (
@@ -621,6 +620,31 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
             ))}
           </ul>
         </section>
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden">
+        <div className="flex items-center gap-3">
+          <p className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground">
+            {formatListingPrice(listing)}
+          </p>
+          {wa ? (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="interactive-surface inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-neon px-5 text-sm font-semibold text-primary-foreground"
+            >
+              <WhatsAppIcon className="size-4" aria-hidden />
+              WhatsApp
+            </a>
+          ) : (
+            <a
+              href="#preguntar"
+              className="interactive-surface inline-flex h-11 shrink-0 items-center rounded-full bg-neon px-5 text-sm font-semibold text-primary-foreground"
+            >
+              Preguntar
+            </a>
+          )}
+        </div>
       </div>
     </main>
     </AppChrome>

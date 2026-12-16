@@ -5,13 +5,13 @@ import { AppChrome } from "@/components/system/app-chrome";
 export const metadata: Metadata = {
   title: "Ayuda",
   description:
-    "Cómo funciona Musas: publicar, explorar, Musas Revisado y Preferencial.",
+    "Cómo funciona Musas: publicar, explorar, Revisado por Musas y Preferencial.",
 };
 
 export const instant = false;
 
 const LINKS = [
-  { href: "/#inmuebles", label: "Explorar inmuebles", body: "Filtros, chips de zona y presupuesto." },
+  { href: "/buscar", label: "Buscar inmuebles", body: "Filtros por zona, tipo, precio, habitaciones, baños y área." },
   { href: "/mapa", label: "Mapa", body: "Pins por sector (aprox.) en Caracas y otras ciudades." },
   { href: "/publicar", label: "Publicar", body: "Wizard en 3 pasos. Sale a la venta de inmediato." },
   { href: "/dashboard/inmuebles", label: "Mi panel", body: "Tus fichas, edición y estado de publicación." },
@@ -27,7 +27,7 @@ export default function AyudaPage() {
           <h1 className="text-3xl font-semibold text-foreground">Ayuda Musas</h1>
           <p className="mt-3 text-muted-foreground">
             Publicas primero; el equipo puede marcar{" "}
-            <span className="text-neon">Musas Revisado</span> después (no es
+            <span className="text-neon">Revisado por Musas</span> después (no es
             verificación de agente). En alquiler, el precio es{" "}
             <strong className="text-foreground">USD / mes</strong>. Mapa
             nacional en{" "}

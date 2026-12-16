@@ -36,6 +36,7 @@ export type MusasListingCard = {
   features: string[];
   lat?: number;
   lng?: number;
+  updatedAt?: number;
   source: "convex" | "local";
 };
 
@@ -123,6 +124,7 @@ export function usePublishedListings(filters: {
     features: row.features,
     lat: row.lat,
     lng: row.lng,
+    updatedAt: row.updatedAt,
     source: "convex",
   }));
 

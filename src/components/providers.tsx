@@ -120,6 +120,22 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider
       localization={esES}
+      appearance={{
+        // Colores de la marca (vino/crema). Con variables CSS se adaptan solos
+        // al modo claro u oscuro del sitio.
+        variables: {
+          colorPrimary: "var(--primary)",
+          colorPrimaryForeground: "var(--primary-foreground)",
+          colorBackground: "var(--card)",
+          colorForeground: "var(--foreground)",
+          colorMutedForeground: "var(--muted-foreground)",
+          colorInput: "var(--background)",
+          colorInputForeground: "var(--foreground)",
+          colorDanger: "var(--destructive)",
+          fontFamily: "var(--font-figtree), ui-sans-serif, system-ui, sans-serif",
+          borderRadius: "0.75rem",
+        },
+      }}
       publishableKey={clerkKey}
       signInUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? "/sign-in"}
       signUpUrl={process.env.NEXT_PUBLIC_CLERK_SIGN_UP_URL ?? "/sign-up"}

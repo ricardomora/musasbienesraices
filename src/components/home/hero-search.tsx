@@ -1,24 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  Home,
-  MapPin,
-  Search,
-  Wallet,
-} from "lucide-react";
-import { CITIES, type CityId } from "@/data/cities";
-import {
-  budgetsForOperation,
-  type OperationType,
-  type PropertyType,
-} from "@/data/listings";
-import {
-  PROPERTY_TYPES,
-  PROPERTY_TYPE_PLURAL,
-} from "@/lib/property-types";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** true/false según la clase `dark` de <html>; null en el render del servidor. */
@@ -39,333 +26,154 @@ function useHtmlDarkClass(): boolean | null {
   );
 }
 
-export type HeroSearchValues = {
-  mode: "comprar" | "alquilar" | "favoritos";
-  cityId: CityId | "all";
-  type: PropertyType | "all";
-  budgetId: string;
-  q: string;
-  sector: string;
-  verifiedOnly: boolean;
-};
-
 type HeroSearchProps = {
-  values: HeroSearchValues;
   favoriteCount: number;
-  onChange: (next: Partial<HeroSearchValues>) => void;
-  onSearch: () => void;
 };
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-function fadeUp(reduce: boolean | null, delay: number) {
-  if (reduce) {
-    return { initial: false as const, animate: { opacity: 1, y: 0 } };
-  }
-  return {
-    initial: { opacity: 0, y: 22 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.85, delay, ease },
-  };
-}
+const QUICK_TYPES = [
+  ["apartamentos", "Apartamentos"],
+  ["casas", "Casas"],
+  ["locales", "Locales"],
+] as const;
 
-export function HeroSearch({
-  values,
-  favoriteCount,
-  onChange,
-  onSearch,
-}: HeroSearchProps) {
-  const sectionRef = useRef<HTMLElement>(null);
+/**
+ * Hero del home (Vino, prueba con fondo): la foto de día o de atardecer a todo
+ * el ancho, con un velo vino; titular, buscador y filtros rápidos encima.
+ * Buscar lleva a /buscar con lo escrito y la operación elegida.
+ */
+export function HeroSearch({ favoriteCount }: HeroSearchProps) {
   const reduce = useReducedMotion();
   const heroDark = useHtmlDarkClass();
-  const operation: OperationType =
-    values.mode === "alquilar" ? "alquiler" : "venta";
-  const budgetOptions = budgetsForOperation(operation);
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [op, setOp] = useState<"venta" | "alquiler">("venta");
+
+  /** Arma la URL de /buscar con la operación elegida y lo escrito. */
+  const buscarHref = (extra: Record<string, string> = {}) => {
+    const p = new URLSearchParams();
+    if (q.trim()) p.set("q", q.trim());
+    if (op === "alquiler") p.set("op", "alquiler");
+    for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    const qs = p.toString();
+    return qs ? `/buscar?${qs}` : "/buscar";
+  };
+
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium backdrop-blur-sm transition-colors",
+      active
+        ? "bg-[#75152e] text-white ring-1 ring-[#f3e5c5]/40"
+        : "bg-[#f3e5c5]/85 text-[#340e15] hover:bg-[#f3e5c5]",
+    );
 
   return (
-    <section
-      ref={sectionRef}
-      className="relative overflow-hidden"
-      aria-label="Inicio Musas"
-    >
-      <div
-        className="relative flex flex-col justify-end pb-8 pt-28 sm:pb-10 sm:pt-28"
-        style={{
-          height: 840,
-          minHeight: 780,
-          maxHeight: 950,
-        }}
-      >
-        <div className="absolute inset-0 overflow-hidden">
-          {/* Día / atardecer, mismo encuadre. Solo se monta la imagen del tema activo
-              (leído de la clase `dark` de <html>, que fija el script de layout.tsx antes
-              del primer pintado), así el navegador nunca descarga las dos. */}
-          <div className="absolute inset-0 w-full">
-            {heroDark !== null ? (
-              <Image
-                key={heroDark ? "dusk" : "day"}
-                src={heroDark ? "/home-hero.jpg" : "/home-hero-day.jpg"}
-                alt=""
-                fill
-                loading="eager"
-                fetchPriority="high"
-                quality={75}
-                sizes="100vw"
-                className="h-full w-full object-cover object-[62%_38%] animate-in fade-in duration-700"
-                aria-hidden
-              />
-            ) : null}
-          </div>
-
-          <div
-            className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/22 to-transparent transition-opacity duration-700 dark:from-black/48 dark:via-black/16"
-            aria-hidden
+    <section className="relative isolate overflow-hidden bg-[#340e15]" aria-label="Inicio Musas">
+      {/* Fondo a todo el ancho: día en tema claro, atardecer en oscuro. Solo se
+          monta la imagen del tema activo, así el navegador no descarga las dos. */}
+      <div className="absolute inset-0 -z-10" aria-hidden>
+        {heroDark !== null ? (
+          <Image
+            key={heroDark ? "dusk" : "day"}
+            src={heroDark ? "/home-hero.jpg" : "/home-hero-day.jpg"}
+            alt=""
+            fill
+            loading="eager"
+            fetchPriority="high"
+            quality={75}
+            sizes="100vw"
+            className="object-cover object-[62%_40%] animate-in fade-in duration-700"
           />
-          <div
-            className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/45 to-transparent transition-opacity duration-700 dark:from-black/35"
-            aria-hidden
-          />
-          {/* Soft bottom desvanecido → page bg */}
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-36 transition-[background] duration-700 sm:h-40"
-            style={{
-              background:
-                "linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--background) 40%, transparent) 55%, var(--background) 100%)",
-            }}
-            aria-hidden
-          />
-        </div>
-
-        <motion.p
-          className="pointer-events-none absolute bottom-24 right-6 z-10 hidden max-w-[12rem] text-right text-[11px] leading-relaxed text-white/50 xl:right-10 xl:block 2xl:right-14"
-          {...fadeUp(reduce, 1.15)}
+        ) : null}
+        {/* Velo vino para que el texto se lea: parejo en móvil, de izquierda a
+            derecha en escritorio. */}
+        <div className="absolute inset-0 bg-[rgba(52,14,21,0.68)] lg:bg-transparent lg:bg-[linear-gradient(90deg,rgba(52,14,21,0.85)_0%,rgba(52,14,21,0.68)_50%,rgba(52,14,21,0.25)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-background sm:h-28" />
+      </div>
+      <div className="mx-auto w-full max-w-[96rem] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-20 lg:px-12 lg:pt-20 lg:pb-28 xl:px-16">
+        <motion.div
+          className="max-w-[40rem]"
+          initial={reduce ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease }}
         >
-          <MapPin className="mr-1 inline size-3 text-neon/70" aria-hidden />
-          Los Palos Grandes, Caracas
-          <br />
-          Casa Ávila · Selección Musas
-        </motion.p>
+          <h1 className="max-w-[15ch] text-[2.5rem] leading-[1.02] font-bold tracking-[-0.03em] text-[#f3e5c5] [text-shadow:0_2px_18px_rgba(52,14,21,0.45)] sm:text-[2.75rem] lg:text-[4.25rem]">
+            Detrás de cada inmueble hay una mujer que responde por él.
+          </h1>
+          <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-[#f3e5c5]/90 [text-shadow:0_1px_10px_rgba(52,14,21,0.5)] sm:mt-5 sm:text-lg">
+            Cada inmueble aparece una sola vez, con su precio real y con quien
+            de verdad lo representa.
+          </p>
 
-        {/* Wider shell on large screens — less narrow centered column */}
-        <div className="relative z-10 mx-auto flex h-full w-full max-w-[96rem] flex-col px-5 sm:px-8 lg:px-12 xl:px-16">
-          <div className="max-w-4xl pt-2 xl:max-w-5xl sm:pt-4">
-            <motion.p
-              className="on-media-shadow font-display text-[clamp(2rem,5vw,3.25rem)] leading-none tracking-tight text-white"
-              {...fadeUp(reduce, 0.08)}
-            >
-              Musas
-              <span className="text-neon-on-media">.</span>
-            </motion.p>
-
-            <motion.p
-              className="on-media-shadow mt-3 inline-flex items-center gap-2.5 text-[11px] font-medium tracking-[0.22em] text-white/80 uppercase sm:text-xs"
-              {...fadeUp(reduce, 0.16)}
-            >
-              <span className="size-1.5 rounded-full bg-neon-on-media" aria-hidden />
-              Compra, venta y alquileres
-            </motion.p>
-
-            <h1 className="on-media-shadow mt-5 text-[clamp(2.45rem,6.5vw,4.75rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-white">
-              <span className="block overflow-hidden pb-[0.18em]">
-                <motion.span
-                  className="block"
-                  initial={reduce ? false : { y: "110%", opacity: 0 }}
-                  animate={{ y: "0%", opacity: 1 }}
-                  transition={{ duration: 0.95, delay: 0.28, ease }}
-                >
-                  Tu próximo lugar.
-                </motion.span>
-              </span>
-              <span className="block overflow-hidden pb-[0.18em]">
-                <motion.span
-                  className="block text-neon-on-media"
-                  initial={reduce ? false : { y: "110%", opacity: 0 }}
-                  animate={{ y: "0%", opacity: 1 }}
-                  transition={{ duration: 0.95, delay: 0.4, ease }}
-                >
-                  Sin complicaciones.
-                </motion.span>
-              </span>
-            </h1>
-
-            <motion.p
-              className="on-media-shadow mt-6 max-w-2xl text-[1.05rem] leading-relaxed text-white/95 sm:text-xl sm:leading-relaxed xl:max-w-3xl"
-              {...fadeUp(reduce, 0.62)}
-            >
-              Hazlo por ti mismo, o solicita a una Musa que te ayude en este
-              proceso.
-            </motion.p>
-          </div>
-
-          <motion.div
-            className="mt-auto w-full max-w-none pt-8 sm:pt-10"
-            {...fadeUp(reduce, 0.95)}
+          <form
+            role="search"
+            className="mt-6 flex gap-2 sm:mt-7"
+            onSubmit={(e) => {
+              e.preventDefault();
+              router.push(buscarHref());
+            }}
           >
-            <div className="on-media-shadow mb-3 flex flex-wrap gap-6 text-[15px]">
+            <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-[#faf6ef] px-4 shadow-sm">
+              <Search className="size-4 shrink-0 text-[#6e555a]" aria-hidden />
+              <span className="sr-only">Buscar</span>
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Busca por zona, tipo o precio"
+                className="w-full min-w-0 bg-transparent text-[15px] text-[#340e15] outline-none placeholder:text-[#6e555a]"
+              />
+            </label>
+            <button
+              type="submit"
+              className="inline-flex h-12 shrink-0 items-center rounded-xl bg-[#75152e] px-5 text-[15px] font-semibold text-white shadow-sm ring-1 ring-[#f3e5c5]/30 hover:bg-[#5c1024] sm:px-7"
+            >
+              Buscar
+            </button>
+          </form>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label="Operación" className="contents">
               {(
                 [
-                  ["comprar", "Comprar"],
-                  ["alquilar", "Alquilar"],
-                  ["favoritos", `Mis favoritos (${favoriteCount})`],
+                  ["venta", "Comprar"],
+                  ["alquiler", "Alquilar"],
                 ] as const
-              ).map(([mode, label]) => (
+              ).map(([value, label]) => (
                 <button
-                  key={mode}
+                  key={value}
                   type="button"
-                  onClick={() =>
-                    mode === "favoritos"
-                      ? onChange({ mode })
-                      : onChange({
-                          mode,
-                          budgetId: "any",
-                        })
-                  }
-                  className={cn(
-                    "interactive-surface border-b-2 pb-2.5 font-medium text-white",
-                    values.mode === mode
-                      ? "border-neon-on-media"
-                      : "border-transparent text-white/80 hover:text-white",
-                  )}
+                  role="radio"
+                  aria-checked={op === value}
+                  onClick={() => setOp(value)}
+                  className={chip(op === value)}
                 >
                   {label}
                 </button>
               ))}
             </div>
+            {QUICK_TYPES.map(([tipo, label]) => (
+              <Link
+                key={tipo}
+                href={buscarHref({ tipo })}
+                className={cn(chip(false), "hidden sm:inline-flex")}
+              >
+                {label}
+              </Link>
+            ))}
+            <Link href={buscarHref()} className={chip(false)}>
+              <SlidersHorizontal className="mr-1.5 size-3.5" aria-hidden />
+              Más filtros
+            </Link>
+            {favoriteCount > 0 ? (
+              <Link href="/buscar?favoritos=1" className={chip(false)}>
+                Mis favoritos ({favoriteCount})
+              </Link>
+            ) : null}
+          </div>
+        </motion.div>
 
-            <div className="hero-search-panel rounded-2xl border border-white/55 bg-white/82 p-2 shadow-[0_20px_60px_-20px_rgba(15,40,50,0.28)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-700 dark:border-white/12 dark:bg-black/40 dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.55)] sm:p-2.5">
-              <label className="mb-2 flex min-h-[3.25rem] cursor-text items-center gap-3 border-b border-black/8 px-4 py-2 dark:border-white/10">
-                <Search
-                  className="size-4 shrink-0 text-neon"
-                  aria-hidden
-                />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[10px] tracking-[0.16em] text-foreground/45 uppercase dark:text-white/45">
-                    Buscar por zona o título
-                  </span>
-                  <input
-                    value={values.q}
-                    onChange={(e) => onChange({ q: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") onSearch();
-                    }}
-                    placeholder="Ej. Altamira, terraza, 3 habitaciones…"
-                    className="w-full bg-transparent text-[15px] text-foreground outline-none placeholder:text-foreground/35 dark:text-white dark:placeholder:text-white/35"
-                  />
-                </span>
-              </label>
-
-              <div className="lg:grid lg:grid-cols-[1.15fr_1.15fr_1.15fr_auto] lg:items-stretch lg:gap-0">
-                <label className="flex min-h-[4.25rem] cursor-pointer items-center gap-3 border-b border-black/8 px-4 py-3 dark:border-white/10 lg:border-b-0 lg:border-r lg:border-black/8 dark:lg:border-white/10">
-                  <MapPin
-                    className="size-4 shrink-0 text-neon"
-                    aria-hidden
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[10px] tracking-[0.16em] text-foreground/45 uppercase dark:text-white/45">
-                      Ubicación
-                    </span>
-                    <select
-                      value={values.cityId}
-                      onChange={(e) =>
-                        onChange({
-                          cityId: e.target.value as CityId | "all",
-                          sector: "",
-                        })
-                      }
-                      className="w-full appearance-none bg-transparent text-[15px] text-foreground outline-none dark:text-white"
-                    >
-                      <option value="all" className="bg-card text-foreground">
-                        Elige tu ciudad
-                      </option>
-                      {CITIES.map((city) => (
-                        <option
-                          key={city.id}
-                          value={city.id}
-                          className="bg-card text-foreground"
-                        >
-                          {city.name}
-                        </option>
-                      ))}
-                    </select>
-                  </span>
-                </label>
-
-                <label className="flex min-h-[4.25rem] cursor-pointer items-center gap-3 border-b border-black/8 px-4 py-3 dark:border-white/10 lg:border-b-0 lg:border-r lg:border-black/8 dark:lg:border-white/10">
-                  <Home className="size-4 shrink-0 text-neon" aria-hidden />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[10px] tracking-[0.16em] text-foreground/45 uppercase dark:text-white/45">
-                      Tipo de inmueble
-                    </span>
-                    <select
-                      value={values.type}
-                      onChange={(e) =>
-                        onChange({
-                          type: e.target.value as PropertyType | "all",
-                        })
-                      }
-                      className="w-full appearance-none bg-transparent text-[15px] text-foreground outline-none dark:text-white"
-                    >
-                      <option value="all" className="bg-card text-foreground">
-                        Todos los tipos
-                      </option>
-                      {PROPERTY_TYPES.map((t) => (
-                        <option
-                          key={t}
-                          value={t}
-                          className="bg-card text-foreground"
-                        >
-                          {PROPERTY_TYPE_PLURAL[t]}
-                        </option>
-                      ))}
-                    </select>
-                  </span>
-                </label>
-
-                <label className="flex min-h-[4.25rem] cursor-pointer items-center gap-3 border-b border-black/8 px-4 py-3 dark:border-white/10 lg:border-b-0 lg:border-r lg:border-black/8 dark:lg:border-white/10">
-                  <Wallet
-                    className="size-4 shrink-0 text-neon"
-                    aria-hidden
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[10px] tracking-[0.16em] text-foreground/45 uppercase dark:text-white/45">
-                      {operation === "alquiler"
-                        ? "Renta USD / mes"
-                        : "Presupuesto USD"}
-                    </span>
-                    <select
-                      value={values.budgetId}
-                      onChange={(e) =>
-                        onChange({ budgetId: e.target.value })
-                      }
-                      className="w-full appearance-none bg-transparent text-[15px] text-foreground outline-none dark:text-white"
-                    >
-                      {budgetOptions.map((opt) => (
-                        <option
-                          key={opt.id}
-                          value={opt.id}
-                          className="bg-card text-foreground"
-                        >
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </span>
-                </label>
-
-                <div className="flex items-center p-1.5 sm:p-2">
-                  <button
-                    type="button"
-                    onClick={onSearch}
-                    className="interactive-surface inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-neon px-5 text-[15px] font-semibold text-primary-foreground hover:brightness-110 dark:hover:bg-white lg:min-w-[12rem]"
-                  >
-                    <Search className="size-4" aria-hidden />
-                    Buscar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
       </div>
     </section>
   );

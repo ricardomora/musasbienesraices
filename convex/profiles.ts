@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { userAvatarUrl } from "./lib/avatar";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
@@ -73,7 +74,7 @@ export const getByUsername = query({
       redirectTo: null,
       username,
       name: user.name ?? username,
-      avatarUrl: user.avatarUrl,
+      avatarUrl: userAvatarUrl(user),
       bio: user.bio,
       zone: user.zone,
       yearsExperience: user.yearsExperience,
@@ -94,7 +95,7 @@ export const getByUsername = query({
       listings: published.map((l) => ({
         ...l,
         ownerName: user.name ?? username,
-        ownerAvatarUrl: user.avatarUrl,
+        ownerAvatarUrl: userAvatarUrl(user),
         ownerRealtorVerified: realtorVerified,
         ownerIsMusa: user.isMusa === true,
         ownerUsername: username,
@@ -415,5 +416,56 @@ export const migrateUsernames = internalMutation({
       if (to !== u.username) changes.push({ from: u.username, to });
     }
     return changes;
+  },
+});
+
+/**
+ * Home → "Conoce a las Musas": asesores con página pública y al menos un
+ * inmueble publicado. Musas primero, luego por cantidad de publicados (máx. 8).
+ */
+export const listFeaturedAgents = query({
+  args: {},
+  handler: async (ctx) => {
+    const published = await ctx.db
+      .query("listings")
+      .withIndex("by_status", (q) => q.eq("status", "published"))
+      .collect();
+    const counts = new Map<Doc<"users">["_id"], number>();
+    for (const l of published) {
+      counts.set(l.ownerId, (counts.get(l.ownerId) ?? 0) + 1);
+    }
+    // Solo Musas (✦) y agentes verificados con plan activo, tengan o no
+    // inmuebles publicados. Los admins sin verificación no aparecen.
+    const withUsername = await ctx.db
+      .query("users")
+      .withIndex("by_username", (q) => q.gt("username", ""))
+      .collect();
+    const agents = [];
+    for (const user of withUsername) {
+      if (!user.username) continue;
+      const verified = await isRealtorPlanActiveForUser(
+        ctx,
+        user._id,
+        user.realtorVerified,
+      );
+      if (user.isMusa !== true && !verified) continue;
+      agents.push({
+        username: user.username,
+        name: user.name ?? user.username,
+        avatarUrl: userAvatarUrl(user) ?? null,
+        zone: user.zone ?? null,
+        isMusa: user.isMusa === true,
+        verified,
+        listingCount: counts.get(user._id) ?? 0,
+      });
+    }
+    return agents
+      .sort(
+        (a, b) =>
+          Number(b.isMusa) - Number(a.isMusa) ||
+          b.listingCount - a.listingCount ||
+          Number(b.verified) - Number(a.verified),
+      )
+      .slice(0, 8);
   },
 });

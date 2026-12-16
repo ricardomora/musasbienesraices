@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { MusasLogo } from "@/components/brand/musas-logo";
+import { useState } from "react";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
-import { Home, LayoutDashboard, Plus } from "lucide-react";
+import { LayoutDashboard, Menu, Plus, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 type HomeHeaderProps = {
@@ -11,96 +13,128 @@ type HomeHeaderProps = {
   onPublish?: () => void;
 };
 
-export function HomeHeader({
-  favoriteCount: _favoriteCount,
-  onShowFavorites: _onShowFavorites,
-  onPublish,
-}: HomeHeaderProps) {
+const NAV = [
+  { label: "Buscar", href: "/buscar" },
+  { label: "Musas", href: "/#musas" },
+  { label: "Servicios", href: "/preferencial" },
+  { label: "Asesores", href: "/suscripciones" },
+] as const;
+
+/** Header del home (Araguaney): fondo blanco, logo, menú y "Publicar". */
+export function HomeHeader({ onPublish }: HomeHeaderProps) {
   const { isLoaded, isSignedIn } = useAuth();
+  const [open, setOpen] = useState(false);
+
+  const publishButton = (
+    <button
+      type="button"
+      onClick={onPublish}
+      className="inline-flex h-10 items-center rounded-full border-2 border-[color:var(--avila)] px-4 text-sm font-semibold text-[color:var(--avila)] hover:bg-[color:var(--sage)] dark:border-[color:var(--araguaney)] dark:text-[color:var(--araguaney)] dark:hover:bg-white/5"
+    >
+      Publicar
+    </button>
+  );
 
   return (
-    <header className="absolute inset-x-0 top-0 z-30">
-      <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-3 px-5 py-4 sm:gap-4 sm:px-8 sm:py-5 lg:px-12 xl:px-16">
-        <div className="flex min-w-0 items-center gap-6 sm:gap-8">
-          <Link
-            href="/"
-            className="interactive-surface on-media-shadow inline-flex shrink-0 items-center gap-2.5 text-white"
-          >
-            <span className="inline-flex size-8 items-center justify-center rounded-full border border-white/80 bg-black/45 text-white shadow-[0_2px_14px_rgba(0,0,0,0.45)] backdrop-blur-sm">
-              <Home className="size-3.5" strokeWidth={2.25} aria-hidden />
-            </span>
-            <span className="text-[17px] font-semibold tracking-tight">
-              musas<span className="text-neon-on-media">.</span>
-            </span>
-          </Link>
+    <header className="relative z-30 border-b border-border bg-background">
+      <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-12 xl:px-16">
+        <Link
+          href="/"
+          aria-label="Musas, inicio"
+          className="text-[color:var(--avila)] dark:text-[color:var(--araguaney)]"
+        >
+          <MusasLogo className="h-8 w-auto sm:h-9" />
+        </Link>
 
-          {/* Desktop only — mobile stays brand + actions to avoid wrap/cramp */}
-          <nav className="on-media-shadow hidden items-center gap-6 text-[14px] text-white/90 md:flex sm:gap-8">
-            <a href="#inmuebles" className="interactive-surface hover:text-white">
-              Explorar
-            </a>
-            <button
-              type="button"
-              onClick={onPublish}
-              className="interactive-surface hover:text-white"
-            >
-              Publicar un inmueble
-            </button>
+        {/* Derecha: menú, Publicar, tema y la cuenta siempre al final. */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:gap-5">
+          <nav className="hidden items-center gap-7 text-[15px] text-foreground md:flex" aria-label="Principal">
+            {NAV.map((item) => (
+              <Link key={item.label} href={item.href} className="hover:underline underline-offset-4">
+                {item.label}
+              </Link>
+            ))}
           </nav>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <ThemeToggle
-            compact
-            className="border-white/30 bg-ink/40 text-white hover:border-white/50"
-          />
-
-          {!isSignedIn ? (
+          {publishButton}
+          <ThemeToggle compact className="hidden md:inline-flex" />
+          {isLoaded && isSignedIn ? (
+            <UserButton appearance={{ elements: { avatarBox: "size-9" } }}>
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="Mi panel"
+                  href="/dashboard/inmuebles"
+                  labelIcon={<LayoutDashboard className="size-4" />}
+                />
+                <UserButton.Link
+                  label="Publicar un inmueble"
+                  href="/publicar"
+                  labelIcon={<Plus className="size-4" />}
+                />
+              </UserButton.MenuItems>
+            </UserButton>
+          ) : (
             <SignInButton mode="modal">
               <button
                 type="button"
-                className="interactive-surface rounded-full border border-white/25 px-2.5 py-2 text-sm text-white/85 hover:border-white/45 hover:text-white sm:px-3"
+                className="hidden text-[15px] font-medium text-foreground hover:underline underline-offset-4 md:inline"
               >
-                <span className="sm:hidden">Entrar</span>
-                <span className="hidden sm:inline">Iniciar sesión</span>
+                Iniciar sesión
               </button>
             </SignInButton>
-          ) : null}
-
-          {isLoaded && isSignedIn ? (
-            <>
-              <Link
-                href="/dashboard/inmuebles"
-                className="interactive-surface inline-flex items-center gap-1.5 rounded-full border border-white/45 bg-black/45 px-2.5 py-2 text-sm font-medium text-white shadow-[0_2px_14px_rgba(0,0,0,0.35)] backdrop-blur-sm hover:border-neon-on-media/70 hover:bg-black/55 hover:text-neon-on-media sm:px-4"
-                aria-label="Mi panel"
-              >
-                <LayoutDashboard className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">Mi panel</span>
-              </Link>
-              <UserButton
-                appearance={{
-                  elements: {
-                    avatarBox: "size-8",
-                  },
-                }}
-              >
-                <UserButton.MenuItems>
-                  <UserButton.Link
-                    label="Mis inmuebles"
-                    href="/dashboard/inmuebles"
-                    labelIcon={<LayoutDashboard className="size-4" />}
-                  />
-                  <UserButton.Link
-                    label="Publicar un inmueble"
-                    href="/publicar"
-                    labelIcon={<Plus className="size-4" />}
-                  />
-                </UserButton.MenuItems>
-              </UserButton>
-            </>
-          ) : null}
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="menu-movil"
+            aria-label={open ? "Cerrar menú" : "Abrir menú"}
+            className="inline-flex size-10 items-center justify-center rounded-full text-foreground hover:bg-[color:var(--sage)] md:hidden dark:hover:bg-white/5"
+          >
+            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+          </button>
         </div>
       </div>
+
+      {open ? (
+        <nav
+          id="menu-movil"
+          aria-label="Menú"
+          className="border-t border-border px-5 py-3 md:hidden"
+        >
+          <ul className="flex flex-col text-base text-foreground">
+            {NAV.map((item) => (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className="block py-2.5"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+            {!isSignedIn ? (
+              <li>
+                <SignInButton mode="modal">
+                  <button type="button" className="block w-full py-2.5 text-left">
+                    Iniciar sesión
+                  </button>
+                </SignInButton>
+              </li>
+            ) : (
+              <li>
+                <Link href="/dashboard/inmuebles" className="block py-2.5">
+                  Mi panel
+                </Link>
+              </li>
+            )}
+            <li className="flex items-center justify-between py-2.5">
+              <span>Tema</span>
+              <ThemeToggle compact />
+            </li>
+          </ul>
+        </nav>
+      ) : null}
     </header>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MusasLogo } from "@/components/brand/musas-logo";
 import { usePathname } from "next/navigation";
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
@@ -26,8 +27,8 @@ export function DashboardNav() {
 
   return (
     <nav className="flex flex-wrap items-center gap-4 border-b border-border px-5 py-4 text-sm sm:px-8">
-      <Link href="/" className="font-semibold text-foreground">
-        musas<span className="text-neon">.</span>
+      <Link href="/" aria-label="Musas, inicio" className="text-primary">
+        <MusasLogo className="h-6 w-auto" />
       </Link>
       {LINKS.map((l) => {
         const active =

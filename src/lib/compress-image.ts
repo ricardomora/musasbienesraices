@@ -63,3 +63,44 @@ export async function compressImage(file: File): Promise<File> {
 export function compressImages(files: File[]): Promise<File[]> {
   return Promise.all(files.map(compressImage));
 }
+
+export const PROFILE_PHOTO_MAX_SIDE = 1200;
+
+/**
+ * Foto de perfil: la foto completa (sin recortar), reducida a 1200 px por el
+ * lado largo. Los avatares redondos la encuadran con object-cover arriba.
+ */
+export async function profilePhotoImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
+  if (typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    });
+    const { width, height } = fitWithin(
+      bitmap.width,
+      bitmap.height,
+      PROFILE_PHOTO_MAX_SIDE,
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      bitmap.close();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
+    );
+    if (!blob) return file;
+    return new File([blob], renamedJpeg(file.name), {
+      type: "image/jpeg",
+      lastModified: file.lastModified,
+    });
+  } catch {
+    return file;
+  }
+}

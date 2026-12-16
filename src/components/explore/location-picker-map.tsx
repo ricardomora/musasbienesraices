@@ -17,7 +17,7 @@ import { MapThemeToggle } from "./map-theme-toggle";
 
 const pinIcon = L.divIcon({
   className: "musas-picker-pin",
-  html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:#39ff88;border:2px solid #0a0f0d;box-shadow:0 0 14px rgba(57,255,136,.65)"></span>`,
+  html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:#75152e;border:2px solid #f3e5c5;box-shadow:0 0 14px rgba(117,21,46,0.45)"></span>`,
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
@@ -78,7 +78,7 @@ export function LocationPickerMap({
   const center: [number, number] = value
     ? [value.lat, value.lng]
     : [fallback.lat, fallback.lng];
-  const bg = theme === "dark" ? "#0a0f0d" : "#e8eef2";
+  const bg = theme === "dark" ? "#160709" : "#faf6ef";
 
   return (
     <div className="relative z-0 space-y-2">

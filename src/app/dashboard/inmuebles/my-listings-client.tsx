@@ -14,6 +14,7 @@ import { api } from "../../../../convex/_generated/api";
 import { ListingImage } from "@/components/listings/listing-image";
 import { BackendGate } from "@/components/system/backend-gate";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { PublicProfileCard } from "@/components/dashboard/public-profile-card";
 import {
   ListingPreferentialChip,
   activeRequestForListing,
@@ -56,6 +57,8 @@ function MyListings() {
           Nuevo
         </Link>
       </div>
+
+      <PublicProfileCard />
 
       {listings === undefined ? (
         <p className="mt-10 text-muted-foreground">Cargando…</p>
@@ -140,9 +143,11 @@ function MyListings() {
                   <p className="text-xs text-muted-foreground">{typeLabel}</p>
                   <p className="text-lg font-medium text-foreground">
                     {formatUsd(l.priceUsd)}
-                    <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                      USD{op === "alquiler" ? "/mes" : ""}
-                    </span>
+                    {op === "alquiler" ? (
+                      <span className="ml-1 text-sm font-normal text-muted-foreground">
+                        /mes
+                      </span>
+                    ) : null}
                   </p>
                   {(l.beds > 0 || l.baths > 0 || l.areaM2 > 0) && (
                     <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">

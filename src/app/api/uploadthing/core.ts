@@ -64,6 +64,24 @@ export const ourFileRouter = {
         key: file.key,
       };
     }),
+  profilePhotoUploader: f({
+    image: {
+      maxFileSize: "4MB",
+      maxFileCount: 1,
+    },
+  })
+    .middleware(async ({ req }) => {
+      const userId = await requireClerkUserId(req);
+      assertUploadBudget(userId);
+      return { userId };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      return {
+        uploadedBy: metadata.userId,
+        url: file.ufsUrl,
+        key: file.key,
+      };
+    }),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { useAuth, SignInButton } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Award,
   BedDouble,
+  Camera,
   Briefcase,
   Flag,
   MapPin,
@@ -23,6 +24,7 @@ import { InstagramIcon, WhatsAppIcon } from "@/components/icons/brand-icons";
 import { ListingImage } from "@/components/listings/listing-image";
 import { LevelBadge } from "@/components/profiles/musa-badge";
 import { AppChrome } from "@/components/system/app-chrome";
+import { useProfilePhoto } from "@/hooks/use-profile-photo";
 import { clerkAvatarSrc, instagramHref } from "@/lib/clerk-redirect";
 import { cn } from "@/lib/utils";
 
@@ -132,23 +134,26 @@ export function ProfileView({ username }: { username: string }) {
       <main className="flex-1 bg-background pb-20">
         <div className="mx-auto max-w-4xl px-5 pt-8 sm:px-8">
           <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
-            {profile.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={clerkAvatarSrc(profile.avatarUrl, 192)}
-                alt=""
-                className={cn(
-                  "size-24 shrink-0 rounded-full object-cover",
-                  profile.isMusa
-                    ? "ring-2 ring-[color:var(--realtor-amber)] ring-offset-2 ring-offset-background"
-                    : "border border-border",
-                )}
-              />
-            ) : (
-              <span className="inline-flex size-24 shrink-0 items-center justify-center rounded-full bg-muted text-3xl font-semibold text-foreground">
-                {profile.name.slice(0, 1).toUpperCase()}
-              </span>
-            )}
+            <div className="relative shrink-0 self-start">
+              {profile.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={clerkAvatarSrc(profile.avatarUrl, 480)}
+                  alt={`Foto de ${profile.name}`}
+                  className={cn(
+                    "aspect-[4/5] w-32 shrink-0 rounded-2xl object-cover object-top sm:w-40",
+                    profile.isMusa
+                      ? "ring-2 ring-[color:var(--realtor-amber)] ring-offset-2 ring-offset-background"
+                      : "border border-border",
+                  )}
+                />
+              ) : (
+                <span className="inline-flex aspect-[4/5] w-32 shrink-0 items-center justify-center rounded-2xl bg-muted text-4xl font-semibold text-foreground sm:w-40">
+                  {profile.name.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              {profile.isSelf ? <SelfPhotoButton /> : null}
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -327,10 +332,7 @@ export function ProfileView({ username }: { username: string }) {
                       </div>
                       <div className="space-y-1 p-3">
                         <p className="text-lg font-semibold text-foreground">
-                          {formatListingPrice(l)}{" "}
-                          <span className="text-xs font-normal text-muted-foreground">
-                            USD
-                          </span>
+                          {formatListingPrice(l)}
                         </p>
                         <p className="truncate text-sm font-medium text-foreground">
                           {l.title}
@@ -441,5 +443,40 @@ export function ProfileView({ username }: { username: string }) {
         </div>
       </main>
     </AppChrome>
+  );
+}
+
+/** En tu propio perfil: botón de cámara sobre la foto para cambiarla aquí mismo. */
+function SelfPhotoButton() {
+  const { upload, working } = useProfilePhoto();
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={working}
+        onClick={() => input.current?.click()}
+        aria-label="Cambiar foto de perfil"
+        title="Cambiar foto"
+        className="absolute -right-1 -bottom-1 inline-flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm hover:bg-muted disabled:opacity-60"
+      >
+        {working ? (
+          <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        ) : (
+          <Camera className="size-4" aria-hidden />
+        )}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/heic"
+        className="hidden"
+        onChange={(e) => {
+          void upload(e.target.files?.[0]).then(() => {
+            if (input.current) input.current.value = "";
+          });
+        }}
+      />
+    </>
   );
 }

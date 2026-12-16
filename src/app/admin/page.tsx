@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import { BackendGate } from "@/components/system/backend-gate";
 import { reportReasonLabel } from "@/lib/report-reasons";
+import { formatPrice } from "@/lib/money";
 import { AdminUsersLevels } from "@/components/profiles/admin-users-levels";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import {
@@ -119,7 +120,7 @@ function AdminPanel() {
           <h1 className="text-2xl font-semibold text-foreground">Ops Musas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Publican primero → revisas → tag{" "}
-            <span className="text-neon">Musas Revisado</span>. Preferencial y
+            <span className="text-neon">Revisado por Musas</span>. Preferencial y
             moderación en la misma cola. Contacto ops:{" "}
             <span className="text-foreground">
               {process.env.NEXT_PUBLIC_OPS_EMAIL ||
@@ -279,8 +280,8 @@ function AdminPanel() {
               >
                 <div>
                   <p className="text-foreground">
-                    {l.title} · {l.neighborhood || "sin sector"} · $
-                    {l.priceUsd.toLocaleString("en-US")}
+                    {l.title} · {l.neighborhood || "sin sector"} ·{" "}
+                    {formatPrice(l.priceUsd, l.operationType)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {l.type} · {l.cityId} · {l.images.length} foto
@@ -305,7 +306,7 @@ function AdminPanel() {
                         id: l._id,
                         trustBadge: "musas_reviewed",
                       })
-                        .then(() => toast.success("Musas Revisado"))
+                        .then(() => toast.success("Marcado como revisado por Musas"))
                         .catch((e) =>
                           toast.error(
                             e instanceof Error ? e.message : "Error",
@@ -594,7 +595,7 @@ function AdminPanel() {
                         void setTrustBadge({
                           id: l._id,
                           trustBadge: "musas_reviewed",
-                        }).then(() => toast.success("Musas Revisado"))
+                        }).then(() => toast.success("Marcado como revisado por Musas"))
                       }
                     >
                       Marcar Revisado

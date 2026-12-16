@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Fraunces, Outfit, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { UploadThingSSR } from "@/components/system/uploadthing-ssr";
-import "./globals.css";
+import "./musas.css";
 
 /** Clerk/Convex in Providers read request runtime; defer Instant Navigation validation until auth is fully Cache-Components shaped. */
 export const instant = false;
 
-const outfit = Outfit({
-  variable: "--font-outfit",
+/** Tipografías de la marca en todo el sitio: Bricolage (titulares) y Figtree (texto). */
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
   display: "swap",
 });
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
   display: "swap",
 });
@@ -50,7 +51,7 @@ export default function RootLayout({
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${outfit.variable} ${fraunces.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${figtree.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />

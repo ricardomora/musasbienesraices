@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
 import { ensureUsername, refreshAutoUsername } from "./lib/username";
+import { isAllowedListingImageUrl } from "./lib/listingImages";
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
   .split(",")
@@ -187,5 +188,49 @@ export const listUsersAdmin = query({
   handler: async (ctx) => {
     await requireAdmin(ctx);
     return await ctx.db.query("users").collect();
+  },
+});
+
+/** Foto de perfil propia (subida con UploadThing). Solo la persona dueña de la cuenta. */
+export const setProfilePhoto = mutation({
+  args: { url: v.string(), key: v.optional(v.string()) },
+  handler: async (ctx, { url, key }) => {
+    const user = await requireUser(ctx);
+    const clean = url.trim();
+    if (clean.startsWith("/") || !isAllowedListingImageUrl(clean)) {
+      throw new Error("Sube la foto con el cargador de Musas.");
+    }
+    await ctx.db.patch(user._id, {
+      photoUrl: clean,
+      photoKey: key?.trim() || undefined,
+    });
+    return { previousKey: user.photoKey ?? null };
+  },
+});
+
+export const removeProfilePhoto = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    await ctx.db.patch(user._id, { photoUrl: undefined, photoKey: undefined });
+    return { previousKey: user.photoKey ?? null };
+  },
+});
+
+/** Solo operaciones (CLI `convex run`): poner la foto de perfil de un asesor por su usuario. */
+export const adminSetProfilePhotoByUsername = internalMutation({
+  args: { username: v.string(), url: v.string(), key: v.optional(v.string()) },
+  handler: async (ctx, { username, url, key }) => {
+    const clean = url.trim();
+    if (clean.startsWith("/") || !isAllowedListingImageUrl(clean)) {
+      throw new Error("URL de foto no permitida (debe ser de UploadThing).");
+    }
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_username", (q) => q.eq("username", username.trim().toLowerCase()))
+      .unique();
+    if (!user) throw new Error(`No existe el usuario @${username}`);
+    await ctx.db.patch(user._id, { photoUrl: clean, photoKey: key?.trim() || undefined });
+    return { userId: user._id, name: user.name ?? null };
   },
 });

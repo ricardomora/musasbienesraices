@@ -44,6 +44,9 @@ export default defineSchema({
     email: v.string(),
     name: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
+    /** Foto de perfil subida en Musas (UploadThing); manda sobre avatarUrl. */
+    photoUrl: v.optional(v.string()),
+    photoKey: v.optional(v.string()),
     role: v.union(v.literal("user"), v.literal("admin")),
     /** D14: particular vs realtor. Optional until onboarding. */
     accountKind: v.optional(accountKind),
