@@ -53,12 +53,15 @@ type ListingsMapProps = {
   className?: string;
   /** Vista país (Venezuela) cuando no hay ciudad filtrada. */
   national?: boolean;
+  /** Ficha: sin selector claro/oscuro y con más zoom. */
+  compact?: boolean;
 };
 
 export function ListingsMap({
   listings,
   className,
   national = false,
+  compact = false,
 }: ListingsMapProps) {
   const { theme, setTheme } = useMapTheme();
   const tiles = getMapTileConfig(theme);
@@ -86,9 +89,11 @@ export function ListingsMap({
 
   return (
     <div className="relative space-y-2">
-      <div className="flex justify-end">
-        <MapThemeToggle theme={theme} onChange={setTheme} />
-      </div>
+      {compact ? null : (
+        <div className="flex justify-end">
+          <MapThemeToggle theme={theme} onChange={setTheme} />
+        </div>
+      )}
       <div
         className={
           className ??
@@ -97,7 +102,7 @@ export function ListingsMap({
       >
         <MapContainer
           center={center}
-          zoom={national ? VE_MAP_ZOOM : 11}
+          zoom={national ? VE_MAP_ZOOM : compact ? 14 : 11}
           scrollWheelZoom={false}
           className="h-full w-full"
           style={{ background: bg }}
@@ -110,7 +115,7 @@ export function ListingsMap({
               ? { subdomains: tiles.subdomains }
               : {})}
           />
-          {pins.length > 0 ? <FitBounds points={pins} /> : null}
+          {pins.length > 0 && !compact ? <FitBounds points={pins} /> : null}
           {pins.map(({ listing, lat, lng }) => (
             <Marker key={listing.id} position={[lat, lng]} icon={pinIcon}>
               <Popup>
