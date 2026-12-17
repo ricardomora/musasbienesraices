@@ -25,6 +25,11 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.uploadthing.com", pathname: "/**" },
     ],
   },
+  async redirects() {
+    // La landing vieja de "acceso anticipado" ya no existe: los links que
+    // queden circulando llevan al home.
+    return [{ source: "/landing", destination: "/", permanent: true }];
+  },
   async headers() {
     return [
       {

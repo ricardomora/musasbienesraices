@@ -35,10 +35,6 @@ const GROUPS: { title?: string; items: NavItem[] }[] = [
       { href: "/admin/preferencial", label: "Preferencial", count: "preferential" },
     ],
   },
-  {
-    title: "Sistema",
-    items: [{ href: "/admin/datos", label: "Datos de prueba" }],
-  },
 ];
 
 function CountBadge({ n, urgent }: { n: number; urgent?: boolean }) {

@@ -210,11 +210,7 @@ export function AdminListingsSection() {
       />
       {listings.length === 0 ? (
         <EmptyState>
-          Sin fichas. Carga el catálogo demo en{" "}
-          <Link href="/admin/datos" className="text-neon hover:underline">
-            Datos de prueba
-          </Link>{" "}
-          o espera la primera publicación real.
+          Todavía no hay fichas. Aparecerán aquí con la primera publicación.
         </EmptyState>
       ) : (
         <div className={`${card} overflow-x-auto`}>
@@ -497,73 +493,3 @@ export function AdminPreferentialSection() {
   );
 }
 
-/* ───────────────────────── Datos de prueba ───────────────────────── */
-
-export function AdminTestDataSection() {
-  const seed = useMutation(api.seed.seedDemoListings);
-  const clearMarketplace = useMutation(api.seed.clearMarketplaceData);
-
-  return (
-    <>
-      <AdminPageHeader
-        title="Datos de prueba"
-        description="Herramientas para preparar el catálogo. Úsalas con cuidado en producción."
-      />
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className={`${card} p-5`}>
-          <h2 className="font-semibold text-foreground">Cargar catálogo demo</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Crea inmuebles de ejemplo en venta. Si ya existen, no duplica nada.
-          </p>
-          <button
-            type="button"
-            className={`${pill} mt-4`}
-            onClick={() =>
-              void seed({})
-                .then((r) =>
-                  toast.success(
-                    r.created > 0
-                      ? `Listo: ${r.created} inmuebles demo`
-                      : "El catálogo demo ya existía (0 nuevos)",
-                  ),
-                )
-                .catch(toastError)
-            }
-          >
-            Cargar demo
-          </button>
-        </section>
-        <section className="rounded-2xl border border-destructive/40 bg-card p-5">
-          <h2 className="font-semibold text-foreground">Limpiar datos</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Borra todos los inmuebles, preguntas, favoritos, reportes y
-            solicitudes. Se conservan las cuentas de usuario. No se puede
-            deshacer.
-          </p>
-          <button
-            type="button"
-            className="mt-4 inline-flex min-h-9 items-center rounded-full border border-destructive/60 px-3 text-xs font-semibold text-destructive hover:bg-destructive/10"
-            onClick={() => {
-              if (
-                !window.confirm(
-                  "¿Borrar todos los inmuebles, Q&A, favoritos, reportes y solicitudes? Se conservan las cuentas de usuario. No se puede deshacer.",
-                )
-              ) {
-                return;
-              }
-              void clearMarketplace({})
-                .then((r) =>
-                  toast.success(
-                    `Catálogo limpio: ${r.listings} fichas · ${r.questions} preguntas · ${r.preferentialRequests + r.realtorSubscriptionRequests} solicitudes`,
-                  ),
-                )
-                .catch(toastError);
-            }}
-          >
-            Borrar catálogo
-          </button>
-        </section>
-      </div>
-    </>
-  );
-}

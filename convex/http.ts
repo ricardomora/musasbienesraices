@@ -44,19 +44,4 @@ http.route({
   }),
 });
 
-/** Ops wipe — same secret header; prefer admin UI clearMarketplaceData. */
-http.route({
-  path: "/internal/clear-marketplace",
-  method: "POST",
-  handler: httpAction(async (ctx, request) => {
-    const denied = assertSyncSecret(request);
-    if (denied) return denied;
-    const counts = await ctx.runMutation(
-      internal.seed.clearMarketplaceDataWithSecret,
-      {},
-    );
-    return Response.json({ ok: true, counts });
-  }),
-});
-
 export default http;
