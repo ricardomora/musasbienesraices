@@ -7,6 +7,10 @@ export function authorizedParties(): string[] {
     "http://127.0.0.1:4321",
     "http://localhost:4321",
     "http://0.0.0.0:4321",
+    // Dominio principal…
+    "https://www.musasre.com",
+    "https://musasre.com",
+    // …y el anterior, que sigue abriendo el sitio.
     "https://www.musasbienesraices.com",
     "https://musasbienesraices.com",
   ]);

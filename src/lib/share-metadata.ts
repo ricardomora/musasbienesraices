@@ -3,7 +3,8 @@
  * sitio y fotos a un tamaño que los previsualizadores aceptan.
  */
 
-const PRODUCTION_SITE = "https://www.musasbienesraices.com";
+/** Dominio principal de Musas (musasbienesraices.com sigue abriendo el sitio). */
+export const PRODUCTION_SITE = "https://www.musasre.com";
 
 /** URL pública del sitio, sin barra final. */
 export function siteUrl(): string {

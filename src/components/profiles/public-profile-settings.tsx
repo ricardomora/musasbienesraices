@@ -115,7 +115,7 @@ function ProfileForm({ initial }: { initial: Initial }) {
         <span className="text-sm text-muted-foreground">Usuario</span>
         <div className="flex items-center rounded-lg border border-border bg-background focus-within:border-neon/50">
           <span className="pl-3 text-sm text-muted-foreground">
-            musasbienesraices.com/
+            musasre.com/
           </span>
           <input
             value={username}

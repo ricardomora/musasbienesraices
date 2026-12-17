@@ -11,7 +11,7 @@
 | UploadThing token | listo (local) |
 | `ADMIN_EMAILS` (Convex) | listo — **verificar typo email** |
 | `CLERK_WEBHOOK_SECRET` + `USER_SYNC_SECRET` | listo en `.env.local` |
-| Prod `www.musasbienesraices.com` | **build viejo** → `/api/clerk` = **404** |
+| Prod `www.musasre.com` | **build viejo** → `/api/clerk` = **404** |
 
 Auth en app: **AuthGate** en layouts (`/dashboard`, `/publicar`, `/admin`) + `src/proxy.ts` passthrough (sin `clerkMiddleware`; colgaba en Next 16).
 
@@ -28,7 +28,7 @@ Auth en app: **AuthGate** en layouts (`/dashboard`, `/publicar`, `/admin`) + `sr
    - `ADMIN_EMAILS` = email(s) admin separados por coma
    - `USER_SYNC_SECRET` = mismo que local
 6. UploadThing → `UPLOADTHING_TOKEN` en `.env.local`
-7. Clerk webhook **prod** (tras deploy): `https://www.musasbienesraices.com/api/clerk`  
+7. Clerk webhook **prod** (tras deploy): `https://www.musasre.com/api/clerk`  
    Events: `user.created`, `user.updated` → secret = `CLERK_WEBHOOK_SECRET`
 
 Placeholders: `.env.example` · insumos vivos: `docs/INSUMOS.md`.
@@ -63,7 +63,7 @@ Copiar desde `.env.local` Musas (nunca Biosite). Marcar **todas** como disponibl
 | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-up` | |
 | `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL` | `/` | |
 | `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL` | `/` | |
-| `NEXT_PUBLIC_SITE_URL` | — | `https://www.musasbienesraices.com` |
+| `NEXT_PUBLIC_SITE_URL` | — | `https://www.musasre.com` |
 | `NEXT_PUBLIC_OPS_EMAIL` | “sin email ops” en admin | Contacto Preferencial |
 | `NEXT_PUBLIC_OPS_WHATSAPP` | opcional | Canal ops |
 | `NEXT_PUBLIC_MAPTILER_API_KEY` | opcional | Mapas light/dark con calles (maptiler.com). OSM.org **no** pide key; sin esta var → OSM claro + Esri gris oscuro |
@@ -81,10 +81,10 @@ Copiar desde `.env.local` Musas (nunca Biosite). Marcar **todas** como disponibl
 1. Vercel → Project Musas → Settings → Environment Variables → pegar tabla **Obligatorias** (+ recomendadas).
 2. Redeploy **Production** del commit actual (código con `/api/clerk`, AuthGate, wizard, etc.).
 3. Verificar:
-   - `https://www.musasbienesraices.com/` → home Musas actual
-   - `https://www.musasbienesraices.com/api/clerk` con POST inválido ≠ 404 (espera 400/500 sin svix; **no** 404)
+   - `https://www.musasre.com/` → home Musas actual
+   - `https://www.musasre.com/api/clerk` con POST inválido ≠ 404 (espera 400/500 sin svix; **no** 404)
 4. Clerk → Webhooks → endpoint estable:
-   `https://www.musasbienesraices.com/api/clerk`  
+   `https://www.musasre.com/api/clerk`  
    (evitar `*.vercel.app` efímeros)
 5. Sign-up de prueba → usuario en Convex `users` (webhook **o** `ensureCurrentUser` al entrar).
 6. Login con email en `ADMIN_EMAILS` → `/admin` → **Cargar demo**.

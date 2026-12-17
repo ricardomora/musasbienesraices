@@ -69,7 +69,7 @@ export const REALTOR_STATUS_LABELS: Record<RealtorRequestStatus, string> = {
 
 export const REALTOR_EDU_URL =
   process.env.NEXT_PUBLIC_REALTOR_EDU_URL?.trim() ||
-  "https://www.musasbienesraices.com/ayuda";
+  "https://www.musasre.com/ayuda";
 
 export function realtorPlanName(key: string): string {
   return REALTOR_PLANS.find((p) => p.key === key)?.name ?? key;

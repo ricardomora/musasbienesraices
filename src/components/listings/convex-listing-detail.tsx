@@ -130,7 +130,7 @@ export function ConvexListingDetail({ slug }: { slug: string }) {
     listing.contactWhatsapp?.trim() || listing.ownerContactPhone?.trim() || "";
   const digits = contactNumber.replace(/\D/g, "");
   const siteBase = (
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.musasbienesraices.com"
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.musasre.com"
   ).replace(/\/$/, "");
   const pageUrl =
     typeof window !== "undefined"
