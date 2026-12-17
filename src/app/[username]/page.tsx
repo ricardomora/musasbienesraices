@@ -6,13 +6,57 @@ import { fetchQuery } from "convex/nextjs";
 import { api } from "../../../convex/_generated/api";
 import { BACKEND_CONFIGURED } from "@/lib/backend";
 import { ProfileView } from "@/components/profiles/profile-view";
+import { shareImageUrl, shareSnippet } from "@/lib/share-metadata";
 
 type Props = { params: Promise<{ username: string }> };
 
-export const metadata: Metadata = {
+const FALLBACK: Metadata = {
   title: "Perfil",
   description: "Perfil de agente en Musas: inmuebles, formación y contacto.",
 };
+
+/** Vista previa al compartir el perfil: nombre, sello, bio y foto del agente. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { username: raw } = await params;
+  const username = decodeURIComponent(raw).toLowerCase();
+  if (!BACKEND_CONFIGURED || !USERNAME_SHAPE.test(username)) return FALLBACK;
+  await connection();
+  const profile = await fetchQuery(api.profiles.getByUsername, {
+    username,
+  }).catch(() => null);
+  if (!profile || profile.redirectTo) return FALLBACK;
+
+  const badge = profile.isMusa
+    ? "Musa"
+    : profile.realtorVerified
+      ? "Agente verificado"
+      : "Agente";
+  const title = `${profile.name} · ${badge} en Musas`;
+  const count = profile.metrics?.published ?? 0;
+  const description = shareSnippet(
+    profile.bio?.trim() ||
+      `${count} ${count === 1 ? "inmueble publicado" : "inmuebles publicados"} en Musas Bienes Raíces.`,
+  );
+  const image = shareImageUrl(
+    profile.avatarUrl ?? profile.listings?.[0]?.images[0],
+  );
+  const url = `/${profile.username}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "profile",
+      locale: "es_VE",
+      siteName: "Musas Bienes Raíces",
+      images: [{ url: image, alt: profile.name }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}
 
 /**
  * Página pública de agentes verificados, Musas y admins.

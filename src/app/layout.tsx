@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { UploadThingSSR } from "@/components/system/uploadthing-ssr";
+import { DEFAULT_SHARE_IMAGE, siteUrl } from "@/lib/share-metadata";
 import "./musas.css";
 
 /** Clerk/Convex in Providers read request runtime; defer Instant Navigation validation until auth is fully Cache-Components shaped. */
@@ -27,6 +28,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Musas Bienes Raíces",
     template: "%s · Musas",
@@ -39,7 +41,10 @@ export const metadata: Metadata = {
       "Encuentra y publica propiedades en venta en Venezuela — precios en USD.",
     locale: "es_VE",
     type: "website",
+    siteName: "Musas Bienes Raíces",
+    images: [{ url: DEFAULT_SHARE_IMAGE, alt: "Musas Bienes Raíces" }],
   },
+  twitter: { card: "summary_large_image" },
 };
 
 const themeBootScript = `(function(){try{var k='musas.theme';var t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}var r=document.documentElement;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t;r.dataset.theme=t;}catch(e){document.documentElement.classList.add('dark');}})();`;
