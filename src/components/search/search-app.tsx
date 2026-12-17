@@ -1,5 +1,7 @@
 "use client";
 
+import { signInHref } from "@/lib/clerk-redirect";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
@@ -99,7 +101,7 @@ export function SearchApp() {
     <main className="theme-araguaney flex-1 bg-background">
       <HomeHeader
         favoriteCount={count}
-        onPublish={() => router.push(isSignedIn ? "/publicar" : "/sign-in")}
+        onPublish={() => router.push(isSignedIn ? "/publicar" : signInHref("/publicar"))}
       />
 
       <div className="border-b border-border">

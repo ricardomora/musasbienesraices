@@ -1,9 +1,10 @@
 "use client";
 
+import { SignInHere } from "@/components/auth/sign-in-here";
+
 import Link from "next/link";
 import { MusasLogo } from "@/components/brand/musas-logo";
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
-import { usePathname } from "next/navigation";
+import { UserButton, useAuth } from "@clerk/nextjs";
 import { LayoutDashboard } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -25,11 +26,6 @@ export function AppChrome({
   className,
 }: AppChromeProps) {
   const { isLoaded, isSignedIn } = useAuth();
-  const pathname = usePathname();
-  const signInForceRedirect =
-    pathname && pathname !== "/" && !pathname.startsWith("/sign-")
-      ? pathname
-      : undefined;
 
   return (
     <div className={cn("flex min-h-full flex-1 flex-col", className)}>
@@ -78,18 +74,14 @@ export function AppChrome({
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle compact />
             {isLoaded && !isSignedIn ? (
-              <SignInButton
-                mode="modal"
-                forceRedirectUrl={signInForceRedirect}
-                fallbackRedirectUrl={signInForceRedirect ?? "/"}
-              >
+              <SignInHere>
                 <button
                   type="button"
                   className="interactive-surface hidden rounded-full border border-border px-3 py-2 text-sm text-foreground sm:inline-flex"
                 >
                   Entrar
                 </button>
-              </SignInButton>
+              </SignInHere>
             ) : null}
             {isLoaded && isSignedIn ? (
               <>

@@ -1,5 +1,7 @@
 "use client";
 
+import { signInHref } from "@/lib/clerk-redirect";
+
 import { useCallback, useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
@@ -41,7 +43,7 @@ export function ConvexHomeApp() {
   const featured = useMemo(() => pickFeatured(listings), [listings]);
 
   const goPublish = useCallback(() => {
-    router.push(isSignedIn ? "/publicar" : "/sign-in");
+    router.push(isSignedIn ? "/publicar" : signInHref("/publicar"));
   }, [isSignedIn, router]);
 
   return (

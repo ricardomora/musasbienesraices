@@ -15,6 +15,8 @@ function SignUpWithRedirect() {
     <SignUp
       forceRedirectUrl={redirect ?? undefined}
       fallbackRedirectUrl={redirect ?? "/"}
+      signInForceRedirectUrl={redirect ?? undefined}
+      signInFallbackRedirectUrl={redirect ?? "/"}
     />
   );
 }

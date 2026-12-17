@@ -1,7 +1,9 @@
 "use client";
 
+import { SignInHere } from "@/components/auth/sign-in-here";
+
 import Image from "next/image";
-import { SignInButton, useAuth } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -454,14 +456,14 @@ function PreferentialContent() {
                   Entra a tu cuenta para enviar la solicitud. Así puedes ver en
                   qué va.
                 </p>
-                <SignInButton mode="modal">
+                <SignInHere>
                   <button
                     type="button"
                     className="interactive-surface inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground"
                   >
                     Entrar para pedir
                   </button>
-                </SignInButton>
+                </SignInHere>
               </div>
             ) : (
               <form

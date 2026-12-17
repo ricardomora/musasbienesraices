@@ -1,8 +1,10 @@
 "use client";
 
+import { SignInHere } from "@/components/auth/sign-in-here";
+
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
-import { useAuth, SignInButton } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -429,11 +431,11 @@ export function ProfileView({ username }: { username: string }) {
                   </form>
                 ) : (
                   <p className="mt-3 text-sm text-muted-foreground">
-                    <SignInButton mode="modal">
+                    <SignInHere>
                       <button type="button" className="text-neon underline">
                         Inicia sesión
                       </button>
-                    </SignInButton>{" "}
+                    </SignInHere>{" "}
                     para reportar este perfil.
                   </p>
                 )
