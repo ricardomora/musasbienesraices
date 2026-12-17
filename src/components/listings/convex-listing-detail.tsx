@@ -663,7 +663,7 @@ function MusaCard() {
         que ve.
       </p>
       <Link
-        href="/preferencial"
+        href="/preferencial?paquete=acompanamiento"
         className="interactive-surface mt-4 inline-flex h-10 items-center rounded-full bg-[#f3e5c5] px-4 text-sm font-semibold text-[#340e15] hover:bg-white"
       >
         Conocer el servicio
