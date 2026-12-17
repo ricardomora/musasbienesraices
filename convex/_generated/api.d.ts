@@ -18,6 +18,7 @@ import type * as lib_duplicates from "../lib/duplicates.js";
 import type * as lib_listingImages from "../lib/listingImages.js";
 import type * as lib_propertyTypes from "../lib/propertyTypes.js";
 import type * as lib_realtorPlan from "../lib/realtorPlan.js";
+import type * as lib_relinkAccount from "../lib/relinkAccount.js";
 import type * as lib_roles from "../lib/roles.js";
 import type * as lib_username from "../lib/username.js";
 import type * as listings from "../listings.js";
@@ -46,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   "lib/listingImages": typeof lib_listingImages;
   "lib/propertyTypes": typeof lib_propertyTypes;
   "lib/realtorPlan": typeof lib_realtorPlan;
+  "lib/relinkAccount": typeof lib_relinkAccount;
   "lib/roles": typeof lib_roles;
   "lib/username": typeof lib_username;
   listings: typeof listings;
