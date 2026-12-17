@@ -5,6 +5,7 @@ import { ensureUsername, refreshAutoUsername } from "./lib/username";
 import { isAllowedListingImageUrl } from "./lib/listingImages";
 
 import { resolveRole } from "./lib/roles";
+import { relinkByVerifiedEmail } from "./lib/relinkAccount";
 
 /** Server-only (HTTP action / ops). Not callable from the browser. */
 export const syncUser = internalMutation({
@@ -13,18 +14,27 @@ export const syncUser = internalMutation({
     email: v.string(),
     name: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),
+    /** Clerk marcó el correo como verificado (permite enlazar cuentas por correo). */
+    emailVerified: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("users")
-      .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
-      .unique();
+    const existing =
+      (await ctx.db
+        .query("users")
+        .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
+        .unique()) ??
+      (await relinkByVerifiedEmail(ctx, {
+        clerkId: args.clerkId,
+        email: args.email,
+        emailVerified: args.emailVerified === true,
+      }));
 
-    const role = resolveRole(args.email, existing);
+    const email = args.email.trim().toLowerCase();
+    const role = resolveRole(email, existing);
 
     if (existing) {
       await ctx.db.patch(existing._id, {
-        email: args.email,
+        email,
         name: args.name ?? existing.name,
         avatarUrl: args.avatarUrl ?? existing.avatarUrl,
         role,
@@ -34,7 +44,7 @@ export const syncUser = internalMutation({
 
     return await ctx.db.insert("users", {
       clerkId: args.clerkId,
-      email: args.email,
+      email,
       name: args.name,
       avatarUrl: args.avatarUrl,
       role,
@@ -50,10 +60,16 @@ export const ensureCurrentUser = mutation({
     if (!identity) throw new Error("Unauthorized");
 
     const jwtEmail = identity.email?.trim().toLowerCase() || "";
-    const existing = await ctx.db
-      .query("users")
-      .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
-      .unique();
+    const existing =
+      (await ctx.db
+        .query("users")
+        .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
+        .unique()) ??
+      (await relinkByVerifiedEmail(ctx, {
+        clerkId: identity.subject,
+        email: jwtEmail,
+        emailVerified: identity.emailVerified === true,
+      }));
 
     // Prefer JWT email; if missing (common when Clerk JWT template omits it),
     // keep webhook/synced email — never overwrite with a fake @users.clerk.local.

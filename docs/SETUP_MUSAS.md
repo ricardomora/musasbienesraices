@@ -122,3 +122,14 @@ Schema actual = **venta USD implícita** (`priceUsd`, tipo `apartamentos|casas`)
 | **C** UI “coming soon” alquiler | ~0.5 día | Riesgo expectativa falsa |
 
 **Regla tech:** no tocar schema grande de operación hasta **D7 aprobada** por Joaquín (ver `docs/INFORME_DECISIONES.md` INFORME-2).
+
+---
+
+## 5) Paso a Clerk producción (cuentas existentes)
+
+Clerk de producción da `clerkId` nuevos. Para no perder cuentas, Convex enlaza por **correo verificado** (`convex/lib/relinkAccount.ts`): si no hay usuario con el `clerkId` nuevo pero sí uno con el mismo correo, le pasa el `clerkId` nuevo y guarda el viejo en `previousClerkIds`.
+
+- Se dispara al iniciar sesión (`/api/me/sync`, que lee el estado de verificación desde Clerk) y en el webhook `user.created`.
+- La persona debe entrar con **el mismo correo** que usaba (Google con la misma cuenta, o correo + código).
+- El JWT template `convex` de producción debe incluir `email` y `email_verified` (vienen en la plantilla Convex por defecto).
+- Desplegar este código en Convex **antes** de cambiar las llaves de Clerk en Vercel.

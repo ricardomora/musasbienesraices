@@ -25,6 +25,7 @@ http.route({
       email?: string;
       name?: string;
       avatarUrl?: string;
+      emailVerified?: boolean;
     };
     try {
       body = await request.json();
@@ -39,6 +40,7 @@ http.route({
       email: body.email,
       name: body.name,
       avatarUrl: body.avatarUrl,
+      emailVerified: body.emailVerified === true,
     });
     return Response.json({ ok: true });
   }),

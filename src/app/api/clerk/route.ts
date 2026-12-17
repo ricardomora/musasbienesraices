@@ -39,8 +39,19 @@ export async function POST(req: Request) {
   }
 
   if (evt.type === "user.created" || evt.type === "user.updated") {
-    const { id, email_addresses, first_name, last_name, image_url } = evt.data;
-    const email = email_addresses?.[0]?.email_address;
+    const {
+      id,
+      email_addresses,
+      primary_email_address_id,
+      first_name,
+      last_name,
+      image_url,
+    } = evt.data;
+    const primary =
+      email_addresses?.find((e) => e.id === primary_email_address_id) ??
+      email_addresses?.[0];
+    const email = primary?.email_address;
+    const emailVerified = primary?.verification?.status === "verified";
     if (!email || !id) {
       return new Response("Missing email or user id", { status: 400 });
     }
@@ -57,6 +68,7 @@ export async function POST(req: Request) {
         email,
         name: name || undefined,
         avatarUrl: image_url || undefined,
+        emailVerified,
       }),
     });
     if (!res.ok) {

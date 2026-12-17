@@ -41,6 +41,8 @@ const realtorRequestStatus = v.union(
 export default defineSchema({
   users: defineTable({
     clerkId: v.string(),
+    /** IDs de Clerk anteriores (p. ej. de la instancia de desarrollo) tras enlazar por correo. */
+    previousClerkIds: v.optional(v.array(v.string())),
     email: v.string(),
     name: v.optional(v.string()),
     avatarUrl: v.optional(v.string()),

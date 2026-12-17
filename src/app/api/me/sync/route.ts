@@ -31,9 +31,9 @@ export async function POST(req: Request) {
   }
 
   const user = await clerk.users.getUser(userId);
-  const email =
-    user.primaryEmailAddress?.emailAddress ||
-    user.emailAddresses[0]?.emailAddress;
+  const primary = user.primaryEmailAddress ?? user.emailAddresses[0];
+  const email = primary?.emailAddress;
+  const emailVerified = primary?.verification?.status === "verified";
   if (!email) {
     return Response.json({ error: "no_email" }, { status: 400 });
   }
@@ -50,6 +50,7 @@ export async function POST(req: Request) {
       email,
       name: name || undefined,
       avatarUrl: user.imageUrl || undefined,
+      emailVerified,
     }),
   });
   if (!res.ok) {
