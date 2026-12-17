@@ -1,6 +1,8 @@
 "use client";
 
-import { SignInButton, useAuth } from "@clerk/nextjs";
+import { SignInHere } from "@/components/auth/sign-in-here";
+
+import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { MessageCircleQuestion } from "lucide-react";
@@ -46,14 +48,14 @@ export function ListingQuestions({
             <MessageCircleQuestion className="size-5 shrink-0 text-primary" aria-hidden />
             ¿Tienes una duda sobre este inmueble?
           </span>
-          <SignInButton mode="modal">
+          <SignInHere>
             <button
               type="button"
               className="interactive-surface rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
             >
               Entrar para preguntar
             </button>
-          </SignInButton>
+          </SignInHere>
         </div>
       ) : (
         <form

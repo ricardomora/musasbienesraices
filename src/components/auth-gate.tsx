@@ -65,8 +65,11 @@ function AuthGateClient({ children }: { children: ReactNode }) {
       !pathname.startsWith("/sign-up")
         ? pathname
         : null;
+    // Conserva la query (p. ej. /preferencial?listingId=…) para volver igual.
     router.replace(
-      safe ? `/sign-in?redirect_url=${encodeURIComponent(safe)}` : "/sign-in",
+      safe
+        ? `/sign-in?redirect_url=${encodeURIComponent(safe + window.location.search)}`
+        : "/sign-in",
     );
   }, [isLoaded, isSignedIn, pathname, router]);
 

@@ -6,6 +6,12 @@ export function safeRedirectPath(raw: string | null | undefined): string | null 
   return raw;
 }
 
+/** Página de login que, al terminar, vuelve a `returnTo`. */
+export function signInHref(returnTo: string): string {
+  const safe = safeRedirectPath(returnTo);
+  return safe ? `/sign-in?redirect_url=${encodeURIComponent(safe)}` : "/sign-in";
+}
+
 export function instagramHref(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;

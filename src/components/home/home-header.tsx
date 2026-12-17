@@ -1,9 +1,11 @@
 "use client";
 
+import { SignInHere } from "@/components/auth/sign-in-here";
+
 import Link from "next/link";
 import { MusasLogo } from "@/components/brand/musas-logo";
 import { useState } from "react";
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { UserButton, useAuth } from "@clerk/nextjs";
 import { LayoutDashboard, Menu, Plus, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
@@ -73,14 +75,14 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
               </UserButton.MenuItems>
             </UserButton>
           ) : (
-            <SignInButton mode="modal">
+            <SignInHere>
               <button
                 type="button"
                 className="hidden text-[15px] font-medium text-foreground hover:underline underline-offset-4 md:inline"
               >
                 Iniciar sesión
               </button>
-            </SignInButton>
+            </SignInHere>
           )}
           <button
             type="button"
@@ -115,11 +117,11 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
             ))}
             {!isSignedIn ? (
               <li>
-                <SignInButton mode="modal">
+                <SignInHere>
                   <button type="button" className="block w-full py-2.5 text-left">
                     Iniciar sesión
                   </button>
-                </SignInButton>
+                </SignInHere>
               </li>
             ) : (
               <li>
