@@ -3,6 +3,7 @@ import { userAvatarUrl } from "./lib/avatar";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
+import { logAccountChange } from "./lib/roles";
 import {
   ensureUsername,
   findByUsername,
@@ -224,6 +225,13 @@ export const setMusa = mutation({
       musaCertifiedAt: args.isMusa ? now : undefined,
       musaCertifiedBy: args.isMusa ? admin._id : undefined,
     });
+    await logAccountChange(
+      ctx,
+      args.userId,
+      admin._id,
+      "musa",
+      args.isMusa ? "Marcada como Musa" : "Musa retirado",
+    );
     if (args.isMusa) {
       await ensureUsername(ctx, args.userId);
       await ctx.db.insert("notifications", {

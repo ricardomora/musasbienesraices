@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { ensureUsername } from "./lib/username";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin, requireUser } from "./lib";
+import { logAccountChange } from "./lib/roles";
 import {
   findActiveRealtorPlan,
   findOpenRealtorRequest,
@@ -418,6 +419,13 @@ export const setVerified = mutation({
       realtorVerifiedBy: args.verified ? admin._id : undefined,
     });
     if (args.verified) await ensureUsername(ctx, args.userId);
+    await logAccountChange(
+      ctx,
+      args.userId,
+      admin._id,
+      "verified",
+      args.verified ? "Marcado como verificado" : "Verificado quitado",
+    );
     return args.userId;
   },
 });

@@ -232,7 +232,7 @@ export function ProfileView({ username }: { username: string }) {
                 </button>
                 {profile.isSelf ? (
                   <Link
-                    href="/dashboard/cuenta#perfil-publico"
+                    href="/dashboard/perfil"
                     className={cn(btn, "border-transparent bg-neon font-semibold text-primary-foreground")}
                   >
                     Editar perfil

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { BackendGate } from "@/components/system/backend-gate";
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 
 function Inbox() {
   const threads = useQuery(api.questions.inboxForSeller);
@@ -16,11 +15,12 @@ function Inbox() {
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
-      <h1 className="text-2xl font-semibold text-foreground">Preguntas recibidas</h1>
+      <h1 className="text-2xl font-semibold text-foreground">Preguntas</h1>
+      <h2 className="mt-6 text-lg font-semibold text-foreground">Recibidas en tus fichas</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Responde desde aquí — el hilo queda público en la ficha del inmueble.
       </p>
-      <ul className="mt-8 space-y-4">
+      <ul className="mt-4 space-y-4">
         {(threads ?? []).map((t) => (
           <li
             key={t.question._id}
@@ -93,13 +93,57 @@ function Inbox() {
   );
 }
 
+function AskedQuestions() {
+  const rows = useQuery(api.dashboard.myQuestions);
+  return (
+    <section
+      id="preguntas-que-hice"
+      className="mx-auto max-w-3xl scroll-mt-24 px-5 pb-12 sm:px-8"
+    >
+      <h2 className="text-lg font-semibold text-foreground">Preguntas que hiciste</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Te avisamos en Notificaciones cuando te responden.
+      </p>
+      {rows?.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Aún no has preguntado en ninguna ficha.
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-4">
+          {(rows ?? []).map((q) => (
+            <li key={q._id} className="rounded-xl border border-border p-4">
+              <p className="text-xs text-muted-foreground">
+                {q.listingSlug ? (
+                  <Link href={`/inmuebles/${q.listingSlug}`} className="text-neon hover:underline">
+                    {q.listingTitle}
+                  </Link>
+                ) : (
+                  q.listingTitle
+                )}
+              </p>
+              <p className="mt-2 text-foreground">{q.body}</p>
+              {q.answer ? (
+                <p className="mt-3 border-l-2 border-neon/40 pl-3 text-sm text-foreground">
+                  {q.answer.body}
+                </p>
+              ) : (
+                <p className="mt-3 text-sm text-muted-foreground">Esperando respuesta…</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function MensajesPage() {
   return (
-    <main className="flex-1 bg-background">
+    <>
       <BackendGate feature="mensajes">
-        <DashboardNav />
         <Inbox />
+        <AskedQuestions />
       </BackendGate>
-    </main>
+    </>
   );
 }

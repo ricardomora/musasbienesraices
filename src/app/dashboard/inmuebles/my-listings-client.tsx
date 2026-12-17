@@ -13,8 +13,6 @@ import {
 import { api } from "../../../../convex/_generated/api";
 import { ListingImage } from "@/components/listings/listing-image";
 import { BackendGate } from "@/components/system/backend-gate";
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
-import { PublicProfileCard } from "@/components/dashboard/public-profile-card";
 import {
   ListingPreferentialChip,
   activeRequestForListing,
@@ -58,7 +56,6 @@ function MyListings() {
         </Link>
       </div>
 
-      <PublicProfileCard />
 
       {listings === undefined ? (
         <p className="mt-10 text-muted-foreground">Cargando…</p>
@@ -76,7 +73,7 @@ function MyListings() {
           </Link>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <ul className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {listings.map((l) => {
             const cover = l.images[0] ?? "/villa-dusk.png";
             const op = l.operationType ?? "venta";
@@ -106,7 +103,7 @@ function MyListings() {
                       className={cn(
                         "rounded-md px-2.5 py-1 text-[11px] font-medium backdrop-blur-md",
                         l.status === "published"
-                          ? "border border-neon/50 bg-ink/75 text-neon"
+                          ? "border border-neon-on-media/50 bg-ink/75 text-neon-on-media"
                           : l.status === "paused"
                             ? "bg-amber-500/80 text-white"
                             : l.status === "sold"
@@ -211,11 +208,10 @@ function MyListings() {
 
 export default function DashboardListingsPage() {
   return (
-    <main className="flex-1 bg-background">
+    <>
       <BackendGate feature="el dashboard de vendedor">
-        <DashboardNav />
         <MyListings />
       </BackendGate>
-    </main>
+    </>
   );
 }

@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import { BackendGate } from "@/components/system/backend-gate";
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 
 function NotificationsPanel() {
   const rows = useQuery(api.notifications.myNotifications);
@@ -75,11 +74,10 @@ function NotificationsPanel() {
 
 export default function DashboardNotificacionesPage() {
   return (
-    <main className="flex-1 bg-background">
+    <>
       <BackendGate feature="notificaciones">
-        <DashboardNav />
         <NotificationsPanel />
       </BackendGate>
-    </main>
+    </>
   );
 }

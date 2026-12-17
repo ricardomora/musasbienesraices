@@ -31,7 +31,7 @@ const GROUPS: { title?: string; items: NavItem[] }[] = [
     title: "Asesores y planes",
     items: [
       { href: "/admin/realtors", label: "Solicitudes Realtor", count: "realtor", urgent: true },
-      { href: "/admin/asesores", label: "Asesores y niveles" },
+      { href: "/admin/cuentas", label: "Cuentas" },
       { href: "/admin/preferencial", label: "Preferencial", count: "preferential" },
     ],
   },

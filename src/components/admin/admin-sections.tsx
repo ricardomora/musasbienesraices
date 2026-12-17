@@ -6,10 +6,7 @@ import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import { reportReasonLabel } from "@/lib/report-reasons";
 import { formatPrice } from "@/lib/money";
-import {
-  AdminProfileReports,
-  AdminUsersLevels,
-} from "@/components/profiles/admin-users-levels";
+import { AdminProfileReports } from "@/components/profiles/admin-users-levels";
 import {
   packageName,
   PREFERENTIAL_STATUS_LABELS,
@@ -433,71 +430,6 @@ export function AdminRealtorSection() {
           </ul>
         </details>
       ) : null}
-    </>
-  );
-}
-
-/* ───────────────────────── Asesores y niveles ───────────────────────── */
-
-export function AdminAdvisorsSection() {
-  const { realtors, counts } = useAdminData();
-  const setRealtorVerified = useMutation(api.realtors.setVerified);
-
-  return (
-    <>
-      <AdminPageHeader
-        title="Asesores y niveles"
-        description={`${counts.verifiedRealtors} de ${counts.realtors} cuentas Realtor verificadas. Aquí marcas Musa ✦, cursos y usuario público.`}
-      />
-      <div className="space-y-12">
-        <AdminUsersLevels />
-        <section>
-          <h2 className="text-lg font-semibold text-foreground">
-            Cuentas Realtor
-          </h2>
-          {realtors.length === 0 ? (
-            <div className="mt-4">
-              <EmptyState>Nadie eligió cuenta Realtor aún.</EmptyState>
-            </div>
-          ) : (
-            <ul className="mt-4 space-y-2">
-              {realtors.map((u) => (
-                <li
-                  key={u._id}
-                  className={`${card} flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm`}
-                >
-                  <span className="text-foreground">
-                    {u.name ?? u.email}
-                    <span
-                      className={
-                        u.realtorVerified
-                          ? "ml-2 text-neon"
-                          : "ml-2 text-muted-foreground"
-                      }
-                    >
-                      · {u.realtorVerified ? "Verificado" : "sin verificar"}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className={pill}
-                    onClick={() =>
-                      void setRealtorVerified({
-                        userId: u._id,
-                        verified: !u.realtorVerified,
-                      })
-                        .then(() => toast.success("Actualizado"))
-                        .catch(toastError)
-                    }
-                  >
-                    {u.realtorVerified ? "Quitar Verificado" : "Verificar"}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
     </>
   );
 }
