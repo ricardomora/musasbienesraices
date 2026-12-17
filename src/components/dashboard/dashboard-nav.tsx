@@ -11,10 +11,7 @@ import { NotificationsBell } from "@/components/dashboard/notifications-bell";
 import { BACKEND_CONFIGURED } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/dashboard/inmuebles", label: "Mis inmuebles" },
-  { href: "/dashboard/cuenta", label: "Cuenta" },
-] as const;
+const LINKS = [{ href: "/dashboard", label: "Mi panel" }] as const;
 
 export function DashboardNav() {
   const pathname = usePathname();

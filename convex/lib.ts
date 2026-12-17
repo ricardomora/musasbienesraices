@@ -52,6 +52,30 @@ export async function uniqueListingSlug(
   }
 }
 
+type CompletenessInput = Parameters<typeof listingIsComplete>[0];
+
+/** Lo que le falta a una ficha para poder publicarse (mismas reglas). */
+export function listingMissingFields(listing: CompletenessInput): string[] {
+  const missing: string[] = [];
+  if (listing.title.trim().length < 3) missing.push("título");
+  if (listing.neighborhood.trim().length < 2) missing.push("sector");
+  if (listing.cityId.trim().length === 0) missing.push("ciudad");
+  if (listing.description.trim().length < 40) missing.push("descripción");
+  if (!(listing.priceUsd > 0)) missing.push("precio");
+  const hasArea =
+    listing.areaM2 > 0 ||
+    (typeof listing.lotM2 === "number" && listing.lotM2 > 0);
+  if (!hasArea) missing.push("metros");
+  if (listing.images.length < 1) missing.push("fotos");
+  const hasPin =
+    typeof listing.lat === "number" &&
+    typeof listing.lng === "number" &&
+    Number.isFinite(listing.lat) &&
+    Number.isFinite(listing.lng);
+  if (!hasPin) missing.push("ubicación en el mapa");
+  return missing;
+}
+
 export function listingIsComplete(listing: {
   title: string;
   neighborhood: string;

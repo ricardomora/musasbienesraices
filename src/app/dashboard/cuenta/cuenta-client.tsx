@@ -6,8 +6,6 @@ import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../../convex/_generated/api";
 import { BackendGate } from "@/components/system/backend-gate";
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
-import { PublicProfileSettings } from "@/components/profiles/public-profile-settings";
 import { CITIES } from "@/data/cities";
 import {
   REALTOR_PLAN_BENEFITS,
@@ -280,18 +278,16 @@ function CuentaPanel() {
         )}
       </section>
       </div>
-      <PublicProfileSettings />
     </div>
   );
 }
 
 export default function DashboardCuentaPage() {
   return (
-    <main className="flex-1 bg-background">
+    <>
       <BackendGate feature="cuenta">
-        <DashboardNav />
         <CuentaPanel />
       </BackendGate>
-    </main>
+    </>
   );
 }

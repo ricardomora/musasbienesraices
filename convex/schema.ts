@@ -162,7 +162,8 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_user", ["userId"])
-    .index("by_user_listing", ["userId", "listingId"]),
+    .index("by_user_listing", ["userId", "listingId"])
+    .index("by_listing", ["listingId"]),
 
   preferentialRequests: defineTable({
     userId: v.id("users"),
@@ -214,6 +215,7 @@ export default defineSchema({
     kind: v.union(
       v.literal("realtor_payment_approved"),
       v.literal("realtor_approved"),
+      v.literal("question_answered"),
       v.literal("general"),
     ),
     read: v.boolean(),

@@ -103,12 +103,24 @@ export const answer = mutation({
       return existing._id;
     }
 
-    return await ctx.db.insert("answers", {
+    const answerId = await ctx.db.insert("answers", {
       questionId: args.questionId,
       sellerId: user._id,
       body,
       createdAt: Date.now(),
     });
+    // Avisa al comprador la primera vez que le responden.
+    if (question.askerId !== user._id) {
+      await ctx.db.insert("notifications", {
+        userId: question.askerId,
+        title: "Te respondieron",
+        body: `Respondieron tu pregunta sobre «${listing.title}». Míralo en Mi panel › Preguntas.`,
+        kind: "question_answered",
+        read: false,
+        createdAt: Date.now(),
+      });
+    }
+    return answerId;
   },
 });
 

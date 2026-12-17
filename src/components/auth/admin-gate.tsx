@@ -37,7 +37,7 @@ function AdminRoleCheck({ children }: { children: ReactNode }) {
           <code className="text-neon">ADMIN_EMAILS</code> en Convex con tu email
           de Clerk.
         </p>
-        <Link href="/dashboard/inmuebles" className="text-neon hover:underline">
+        <Link href="/dashboard" className="text-neon hover:underline">
           Volver al panel
         </Link>
       </div>

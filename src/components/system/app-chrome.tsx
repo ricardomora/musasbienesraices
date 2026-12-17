@@ -94,7 +94,7 @@ export function AppChrome({
             {isLoaded && isSignedIn ? (
               <>
                 <Link
-                  href="/dashboard/inmuebles"
+                  href="/dashboard"
                   className="interactive-surface inline-flex items-center gap-1.5 rounded-full border border-neon/45 bg-neon/10 px-3 py-2 text-sm font-medium text-neon hover:bg-neon/20 sm:px-4"
                   aria-label="Mi panel"
                 >

@@ -8,7 +8,6 @@ import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
 import { ListingImage } from "@/components/listings/listing-image";
 import { BackendGate } from "@/components/system/backend-gate";
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { ListingPreferentialModule } from "@/components/dashboard/listing-preferential-module";
 import { ListingStatusModule } from "@/components/dashboard/listing-status-module";
 import { CITIES } from "@/data/cities";
@@ -425,11 +424,10 @@ function EditListing() {
 
 export default function EditListingPage() {
   return (
-    <main className="flex-1 bg-background">
+    <>
       <BackendGate feature="editar inmuebles">
-        <DashboardNav />
         <EditListing />
       </BackendGate>
-    </main>
+    </>
   );
 }

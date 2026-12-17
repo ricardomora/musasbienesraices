@@ -62,7 +62,7 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
               <UserButton.MenuItems>
                 <UserButton.Link
                   label="Mi panel"
-                  href="/dashboard/inmuebles"
+                  href="/dashboard"
                   labelIcon={<LayoutDashboard className="size-4" />}
                 />
                 <UserButton.Link
@@ -123,7 +123,7 @@ export function HomeHeader({ onPublish }: HomeHeaderProps) {
               </li>
             ) : (
               <li>
-                <Link href="/dashboard/inmuebles" className="block py-2.5">
+                <Link href="/dashboard" className="block py-2.5">
                   Mi panel
                 </Link>
               </li>

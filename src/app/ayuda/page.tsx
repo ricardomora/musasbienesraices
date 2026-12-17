@@ -14,7 +14,7 @@ const LINKS = [
   { href: "/buscar", label: "Buscar inmuebles", body: "Filtros por zona, tipo, precio, habitaciones, baños y área." },
   { href: "/mapa", label: "Mapa", body: "Pins por sector (aprox.) en Caracas y otras ciudades." },
   { href: "/publicar", label: "Publicar", body: "Wizard en 3 pasos. Sale a la venta de inmediato." },
-  { href: "/dashboard/inmuebles", label: "Mi panel", body: "Tus fichas, edición y estado de publicación." },
+  { href: "/dashboard", label: "Mi panel", body: "Resumen de tu cuenta, tus fichas, preguntas, favoritos y plan." },
   { href: "/dashboard/mensajes", label: "Mensajes", body: "Preguntas de compradores y tus respuestas." },
   { href: "/preferencial", label: "Preferencial", body: "Fotos, legal o acompañamiento con red Musas (cerrada)." },
 ];

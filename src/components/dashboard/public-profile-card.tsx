@@ -38,7 +38,7 @@ export function PublicProfileCard() {
   return (
     <section
       aria-label="Tu perfil público"
-      className="mt-6 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         {avatar ? (
@@ -82,7 +82,7 @@ export function PublicProfileCard() {
           Ver mi perfil
         </Link>
         <Link
-          href="/dashboard/cuenta#perfil-publico"
+          href="/dashboard/perfil"
           className="interactive-surface inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-foreground hover:bg-accent"
         >
           <Pencil className="size-4" aria-hidden />

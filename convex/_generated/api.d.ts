@@ -9,6 +9,7 @@
  */
 
 import type * as accounts from "../accounts.js";
+import type * as dashboard from "../dashboard.js";
 import type * as favorites from "../favorites.js";
 import type * as http from "../http.js";
 import type * as lib from "../lib.js";
@@ -37,6 +38,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
+  dashboard: typeof dashboard;
   favorites: typeof favorites;
   http: typeof http;
   lib: typeof lib;
