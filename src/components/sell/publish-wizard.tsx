@@ -7,56 +7,62 @@ import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Trash2, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ListingImage } from "@/components/listings/listing-image";
-import { CITIES } from "@/data/cities";
+import { cityName } from "@/data/cities";
 import { formatPrice } from "@/lib/money";
-import type { LatLng } from "@/data/geo";
-import { LocationPickerLazy } from "@/components/explore/location-picker-lazy";
-import { SectorAutocomplete } from "@/components/sell/sector-autocomplete";
-import { ListingImageUploadButton } from "@/components/sell/listing-image-upload-button";
+import { PROPERTY_TYPE_LABELS } from "@/lib/property-types";
 import {
-  PROPERTY_TYPES,
-  PROPERTY_TYPE_LABELS,
-  showsBedsBaths,
-  showsConstructionM2,
-  showsLotM2,
-  type PropertyType,
-} from "@/lib/property-types";
+  BasicsFields,
+  ContactFields,
+  DetailsFields,
+  EMPTY_LISTING_FORM,
+  LocationFields,
+  PUBLISH_STEPS,
+  PhotosField,
+  Stepper,
+  hasErrors,
+  listingPayload,
+  validateBasics,
+  validateDetails,
+  validateLocation,
+  validatePhotos,
+  type ListingFormErrors,
+  type ListingFormValues,
+} from "@/components/sell/listing-form";
+import { cn } from "@/lib/utils";
 
-const EMPTY_FORM = {
-  title: "",
-  type: "apartamentos" as PropertyType,
-  operationType: "venta" as "venta" | "alquiler",
-  cityId: "caracas",
-  neighborhood: "",
-  priceUsd: "",
-  administrationUsd: "",
-  // Vacíos: el "3"/"2" que se ve es solo placeholder. Con un valor real por
-  // defecto, al tocar el campo y escribir "1" quedaba "21".
-  beds: "",
-  baths: "",
-  areaM2: "",
-  lotM2: "",
-  description: "",
-  features: "",
-  contactWhatsapp: "",
-  showWhatsapp: false,
-  contactInstagram: "",
-  showInstagram: false,
-  lat: null as number | null,
-  lng: null as number | null,
-  images: [] as string[],
+const TOTAL = PUBLISH_STEPS.length;
+
+const STEP_INTRO: Record<number, { title: string; body: string }> = {
+  1: {
+    title: "Empecemos por lo básico",
+    body: "Qué quieres hacer y qué tipo de inmueble es.",
+  },
+  2: { title: "¿Dónde está?", body: "El sector y el pin en el mapa." },
+  3: { title: "¿Cómo es?", body: "Precio, medidas y lo que lo hace especial." },
+  4: { title: "Sube tus fotos", body: "Es lo primero que mira la gente." },
+  5: {
+    title: "Revisa y publica",
+    body: "Último paso: cómo te contactan y tu declaración.",
+  },
 };
 
-type WizardForm = typeof EMPTY_FORM;
-
 type SavedWizard = {
+  /** 2 = asistente de 5 pasos. Sin versión = el de 3 pasos anterior. */
+  version?: number;
   step: number;
+  maxReached?: number;
   listingId: Id<"listings"> | null;
-  form: WizardForm;
+  form: ListingFormValues;
   savedAt: number;
 };
 
@@ -75,8 +81,16 @@ function readSavedWizard(key: string | null): SavedWizard | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as SavedWizard;
     if (Date.now() - saved.savedAt > STORAGE_MAX_AGE_MS) return null;
-    if (![1, 2, 3].includes(saved.step)) return null;
-    return { ...saved, form: { ...EMPTY_FORM, ...saved.form } };
+    // Borradores del asistente anterior (3 pasos): su paso 3 eran las fotos.
+    const step =
+      saved.version === 2 ? saved.step : saved.step === 3 ? 4 : saved.step;
+    if (!Number.isInteger(step) || step < 1 || step > TOTAL) return null;
+    return {
+      ...saved,
+      step,
+      maxReached: Math.max(step, saved.maxReached ?? step),
+      form: { ...EMPTY_LISTING_FORM, ...saved.form },
+    };
   } catch {
     return null;
   }
@@ -101,6 +115,21 @@ function hasProgress(saved: SavedWizard | null): saved is SavedWizard {
   );
 }
 
+function validateStep(
+  step: number,
+  form: ListingFormValues,
+): ListingFormErrors {
+  if (step === 1) return validateBasics(form);
+  if (step === 2) return validateLocation(form);
+  if (step === 3) return validateDetails(form);
+  if (step === 4) return validatePhotos(form);
+  return {};
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 export function PublishWizard() {
   const router = useRouter();
   const { userId } = useAuth();
@@ -118,6 +147,7 @@ export function PublishWizard() {
     return hasProgress(saved) ? saved : null;
   });
   const [step, setStep] = useState(restored?.step ?? 1);
+  const [maxReached, setMaxReached] = useState(restored?.maxReached ?? 1);
   const [listingId, setListingId] = useState<Id<"listings"> | null>(
     restored?.listingId ?? null,
   );
@@ -126,7 +156,10 @@ export function PublishWizard() {
   const [declared, setDeclared] = useState(false);
   const [claimed, setClaimed] = useState(false);
   const [mapNonce, setMapNonce] = useState(0);
-  const [form, setForm] = useState<WizardForm>(restored?.form ?? EMPTY_FORM);
+  const [form, setForm] = useState<ListingFormValues>(
+    restored?.form ?? EMPTY_LISTING_FORM,
+  );
+  const [showErrors, setShowErrors] = useState(false);
   const [showRestoredNotice, setShowRestoredNotice] = useState(
     restored !== null,
   );
@@ -139,13 +172,10 @@ export function PublishWizard() {
   // §10.2: aviso de duplicado antes de publicar (el servidor lo vuelve a comprobar).
   const duplicate = useQuery(
     api.listings.checkDuplicate,
-    step === 3 && listingId ? { id: listingId } : "skip",
+    step === TOTAL && listingId ? { id: listingId } : "skip",
   );
   const isAgent = me?.accountKind === "realtor";
   const representation = isAgent ? "exclusive_agent" : "owner";
-  const declarationLabel = isAgent
-    ? "Tengo la exclusiva autorizada por el propietario"
-    : "Soy el propietario";
 
   const draftGone =
     listingId !== null &&
@@ -155,12 +185,23 @@ export function PublishWizard() {
   useEffect(() => {
     if (!key) return;
     try {
-      const value: SavedWizard = { step, listingId, form, savedAt: Date.now() };
+      const value: SavedWizard = {
+        version: 2,
+        step,
+        maxReached,
+        listingId,
+        form,
+        savedAt: Date.now(),
+      };
       window.localStorage.setItem(key, JSON.stringify(value));
     } catch {
       /* almacenamiento lleno o bloqueado: el asistente sigue funcionando */
     }
-  }, [key, step, listingId, form]);
+  }, [key, step, maxReached, listingId, form]);
+
+  const set = (patch: Partial<ListingFormValues>) =>
+    setForm((prev) => ({ ...prev, ...patch }));
+  const errors = showErrors ? validateStep(step, form) : {};
 
   function startOver() {
     if (listingId && !draftGone) {
@@ -168,24 +209,43 @@ export function PublishWizard() {
     }
     clearSavedWizard(key);
     setStep(1);
+    setMaxReached(1);
     setListingId(null);
-    setForm(EMPTY_FORM);
+    setForm(EMPTY_LISTING_FORM);
     setShowRestoredNotice(false);
+    setShowErrors(false);
     setMapNonce((n) => n + 1);
   }
 
+  /** Al llegar al último paso, el contacto se rellena con el de la cuenta (P2). */
+  function withAccountContact(prev: ListingFormValues): ListingFormValues {
+    if (prev.contactTouched || !me) return prev;
+    const phone = me.contactPhone?.trim() ?? "";
+    const ig = me.contactInstagram?.trim() ?? "";
+    return {
+      ...prev,
+      contactWhatsapp: prev.contactWhatsapp || phone,
+      showWhatsapp: prev.showWhatsapp || phone !== "",
+      contactInstagram: prev.contactInstagram || ig,
+      showInstagram: prev.showInstagram || ig !== "",
+    };
+  }
+
+  function goTo(n: number) {
+    if (n === TOTAL) setForm(withAccountContact);
+    setStep(n);
+    setMaxReached((m) => Math.max(m, n));
+    setShowErrors(false);
+    scrollToTop();
+  }
+
   /** Guarda las fotos en el borrador al momento, para no perderlas al recargar. */
-  function persistImages(images: string[]) {
+  function updateImages(images: string[]) {
+    set({ images });
     if (!listingId || draftGone) return;
     updateListing({ id: listingId, images }).catch(() => {
       toast.error("No se pudieron guardar las fotos en el borrador");
     });
-  }
-
-  function updateImages(next: (prev: string[]) => string[]) {
-    const images = next(form.images);
-    setForm((prev) => ({ ...prev, images }));
-    persistImages(images);
   }
 
   async function ensureDraft() {
@@ -200,98 +260,54 @@ export function PublishWizard() {
     return id;
   }
 
-  async function saveDetails() {
-    if (!form.neighborhood.trim()) {
-      toast.error("Indica urbanización / sector (ej. Altamira)");
+  async function next() {
+    const stepErrors = validateStep(step, form);
+    if (hasErrors(stepErrors)) {
+      setShowErrors(true);
       return;
     }
-    if (form.description.trim().length < 40) {
-      toast.error("La descripción necesita al menos 40 caracteres");
-      return;
+    if (step === 3) {
+      // Desde aquí el borrador vive en Mis inmuebles.
+      setBusy(true);
+      try {
+        const id = await ensureDraft();
+        await updateListing({ id, ...listingPayload(form) });
+        toast.success("Borrador guardado");
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "No se pudo guardar");
+        return;
+      } finally {
+        setBusy(false);
+      }
     }
-    if (!Number(form.priceUsd)) {
-      toast.error(
-        form.operationType === "alquiler"
-          ? "Indica la renta mensual en USD"
-          : "Indica el precio de venta en USD",
-      );
-      return;
-    }
-    if (
-      showsBedsBaths(form.type) &&
-      (form.beds.trim() === "" || form.baths.trim() === "")
-    ) {
-      toast.error("Indica habitaciones y baños (0 si no aplica)");
-      return;
-    }
-    const construction = Number(form.areaM2) || 0;
-    const lot = Number(form.lotM2) || 0;
-    if (showsConstructionM2(form.type) && construction <= 0) {
-      toast.error("Indica los m² de construcción");
-      return;
-    }
-    if (showsLotM2(form.type) && lot <= 0 && form.type === "terrenos") {
-      toast.error("Indica los m² de terreno");
-      return;
-    }
-    if (
-      form.lat == null ||
-      form.lng == null ||
-      !Number.isFinite(form.lat) ||
-      !Number.isFinite(form.lng)
-    ) {
-      toast.error("Marca la ubicación en el mapa (toca o arrastra el pin)");
-      return;
-    }
-    setBusy(true);
-    try {
-      const id = await ensureDraft();
-      await updateListing({
-        id,
-        title: form.title.trim(),
-        type: form.type,
-        operationType: form.operationType,
-        cityId: form.cityId,
-        neighborhood: form.neighborhood.trim(),
-        priceUsd: Number(form.priceUsd) || 0,
-        administrationUsd: Number(form.administrationUsd) || 0,
-        beds: showsBedsBaths(form.type) ? Number(form.beds) || 0 : 0,
-        baths: showsBedsBaths(form.type) ? Number(form.baths) || 0 : 0,
-        areaM2: construction,
-        lotM2: showsLotM2(form.type) ? lot : undefined,
-        description: form.description.trim(),
-        features: form.features
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        contactWhatsapp: form.showWhatsapp
-          ? form.contactWhatsapp.trim()
-          : "",
-        contactInstagram: form.showInstagram
-          ? form.contactInstagram.trim()
-          : "",
-        lat: form.lat,
-        lng: form.lng,
-        images: form.images,
-        alt: form.title.trim(),
-      });
-      toast.success("Borrador guardado");
-      setStep(3);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Error al guardar");
-    } finally {
-      setBusy(false);
-    }
+    goTo(step + 1);
   }
 
+  // Lo que falta para publicar, en palabras (P5).
+  const missing: string[] = [];
+  if (hasErrors(validateBasics(form))) missing.push("Título (paso 1)");
+  if (hasErrors(validateLocation(form)))
+    missing.push("Sector y pin en el mapa (paso 2)");
+  if (hasErrors(validateDetails(form)))
+    missing.push("Precio, medidas y descripción (paso 3)");
+  if (hasErrors(validatePhotos(form)))
+    missing.push("Al menos una foto (paso 4)");
+  if (!declared)
+    missing.push(
+      isAgent
+        ? "Confirmar que tienes la exclusiva"
+        : "Confirmar que eres el propietario",
+    );
+  if (duplicate) missing.push("Este inmueble ya está publicado en Musas");
+
   async function publish() {
-    if (!listingId) return;
+    if (!listingId || missing.length > 0) return;
     setBusy(true);
     try {
-      await updateListing({ id: listingId, images: form.images });
+      await updateListing({ id: listingId, ...listingPayload(form) });
       await publishListing({ id: listingId, representation, declared });
       clearSavedWizard(key);
-      toast.success("Inmueble publicado");
+      toast.success("¡Tu inmueble está publicado!");
       router.push("/dashboard/inmuebles");
     } catch (err) {
       if (err instanceof ConvexError) {
@@ -309,84 +325,36 @@ export function PublishWizard() {
     }
   }
 
-  function removeImage(src: string) {
-    updateImages((images) => images.filter((u) => u !== src));
-  }
-
-  function setCoverImage(src: string) {
-    updateImages((images) => [src, ...images.filter((u) => u !== src)]);
-    toast.success("Foto principal actualizada");
-  }
-
-  const checklist = [
-    { n: 1, label: "Básicos (venta/alquiler, título, ciudad)" },
-    {
-      n: 2,
-      label:
-        form.operationType === "alquiler"
-          ? "Detalle, renta USD/mes y pin en mapa"
-          : "Detalle, precio USD y pin en mapa",
-    },
-    { n: 3, label: "Fotos (mín. 1) y publicar" },
-  ] as const;
+  const intro = STEP_INTRO[step];
+  const isRent = form.operationType === "alquiler";
 
   return (
-    <div className="mx-auto max-w-2xl px-5 py-12 sm:px-8">
-      <h1 className="text-3xl font-semibold text-foreground">Publicar inmueble</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Venta o alquiler en USD. Completa la checklist — sin letra chica.
-      </p>
-      <ol className="mt-6 space-y-2" aria-label="Checklist de publicación">
-        {checklist.map((item) => {
-          const done = step > item.n;
-          const current = step === item.n;
-          return (
-            <li
-              key={item.n}
-              className={`flex items-center gap-3 text-sm ${
-                current
-                  ? "text-neon"
-                  : done
-                    ? "text-muted-foreground"
-                    : "text-muted-foreground/60"
-              }`}
-            >
-              <span
-                className={`inline-flex size-6 items-center justify-center rounded-full border text-[11px] font-semibold ${
-                  current
-                    ? "border-neon bg-neon/15"
-                    : done
-                      ? "border-neon/50 text-neon"
-                      : "border-border"
-                }`}
-                aria-hidden
-              >
-                {done ? "✓" : item.n}
-              </span>
-              <span>
-                {item.label}
-                {current ? " · en curso" : done ? " · listo" : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+    <div className="mx-auto max-w-3xl px-5 pb-36 pt-8 sm:px-8 sm:pb-20 sm:pt-12">
+      <p className="text-sm font-medium text-primary">Publicar inmueble</p>
+      <div className="mt-4">
+        <Stepper
+          steps={PUBLISH_STEPS}
+          current={step}
+          maxReached={maxReached}
+          onGo={goTo}
+        />
+      </div>
 
       {draftGone ? (
-        <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+        <div className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm">
           <p className="text-foreground">
             Este borrador ya no está disponible (se publicó o se eliminó).
           </p>
           <button
             type="button"
             onClick={startOver}
-            className="mt-2 font-medium text-neon hover:underline"
+            className="mt-2 font-semibold text-primary hover:underline"
           >
             Empezar una publicación nueva
           </button>
         </div>
       ) : showRestoredNotice ? (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neon/40 bg-neon/10 p-4 text-sm">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-secondary p-4 text-sm">
           <p className="text-foreground">
             Recuperamos tu borrador
             {form.title.trim() ? ` “${form.title.trim()}”` : ""}
@@ -395,11 +363,11 @@ export function PublishWizard() {
               : ""}
             .
           </p>
-          <div className="flex gap-3">
+          <div className="flex gap-4">
             <button
               type="button"
               onClick={() => setShowRestoredNotice(false)}
-              className="font-medium text-neon hover:underline"
+              className="font-semibold text-primary hover:underline"
             >
               Seguir
             </button>
@@ -414,539 +382,277 @@ export function PublishWizard() {
         </div>
       ) : null}
 
-      {step === 1 ? (
-        <div className="mt-8 space-y-4">
-          <fieldset className="space-y-2">
-            <legend className="text-sm text-muted-foreground">Operación</legend>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ["venta", "Vendo"],
-                  ["alquiler", "Alquilo"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setForm({ ...form, operationType: id })}
-                  className={`rounded-full border px-4 py-2 text-sm ${
-                    form.operationType === id
-                      ? "border-neon bg-neon/15 text-neon"
-                      : "border-border text-muted-foreground"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">Título</span>
-            <input
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-              placeholder="Ej. Apartamento Altamira"
-            />
-          </label>
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">Tipo</span>
-            <select
-              value={form.type}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  type: e.target.value as PropertyType,
-                })
-              }
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-            >
-              {PROPERTY_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {PROPERTY_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">Ciudad</span>
-            <select
-              value={form.cityId}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  cityId: e.target.value,
-                  lat: null,
-                  lng: null,
-                })
-              }
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-            >
-              {CITIES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            disabled={!form.title.trim()}
-            onClick={() => setStep(2)}
-            className="interactive-surface mt-4 inline-flex h-11 items-center rounded-full bg-neon px-6 text-sm font-semibold text-primary-foreground disabled:opacity-40"
+      <section className="mt-8 rounded-3xl border border-border bg-card p-5 sm:p-8">
+        <h1 className="font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.6px] text-foreground sm:text-[2rem]">
+          {intro.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">{intro.body}</p>
+
+        {showErrors && hasErrors(errors) ? (
+          <p
+            className="mt-5 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+            role="alert"
           >
-            Continuar
-          </button>
-        </div>
-      ) : null}
+            Revisa los campos marcados en rojo para seguir.
+          </p>
+        ) : null}
 
-      {step === 2 ? (
-        <div className="mt-8 space-y-4">
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">Urbanización / sector</span>
-            <SectorAutocomplete
-              cityId={form.cityId}
-              value={form.neighborhood}
-              onChange={(neighborhood) =>
-                setForm((prev) => ({ ...prev, neighborhood }))
-              }
-              onSelectPlace={({ label, coords }) => {
-                setForm((prev) => ({
-                  ...prev,
-                  neighborhood: label,
-                  lat: coords.lat,
-                  lng: coords.lng,
-                }));
-                setMapNonce((n) => n + 1);
-              }}
+        <div className="mt-6">
+          {step === 1 ? (
+            <BasicsFields form={form} set={set} errors={errors} />
+          ) : null}
+          {step === 2 ? (
+            <LocationFields
+              form={form}
+              set={set}
+              errors={errors}
+              mapNonce={mapNonce}
+              onRecenter={() => setMapNonce((n) => n + 1)}
             />
-            <span className="text-xs text-muted-foreground">
-              Escribe y elige una sugerencia: el mapa se centra y coloca el pin.
-            </span>
-          </label>
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Ubicación en el mapa</p>
-            <p className="text-xs text-muted-foreground">
-              Toca el mapa o arrastra el pin. Obligatorio para publicar — así
-              sale en la búsqueda por mapa.
-            </p>
-            <LocationPickerLazy
-              cityId={form.cityId}
-              viewNonce={mapNonce}
-              value={
-                form.lat != null && form.lng != null
-                  ? { lat: form.lat, lng: form.lng }
-                  : null
-              }
-              onChange={(coords: LatLng) =>
-                setForm((prev) => ({
-                  ...prev,
-                  lat: coords.lat,
-                  lng: coords.lng,
-                }))
-              }
-            />
-            {form.lat != null && form.lng != null ? (
-              <p className="text-[11px] text-neon/80">
-                Pin: {form.lat.toFixed(5)}, {form.lng.toFixed(5)}
-              </p>
-            ) : (
-              <p className="text-[11px] text-amber-200/80">
-                Sin pin — elige un sector o toca el mapa.
-              </p>
-            )}
-          </div>
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">
-              {form.operationType === "alquiler"
-                ? "Renta mensual (USD / mes)"
-                : "Precio de venta (USD)"}
-            </span>
-            <input
-              value={form.priceUsd}
-              onChange={(e) => setForm({ ...form, priceUsd: e.target.value })}
-              placeholder={form.operationType === "alquiler" ? "1100" : "220000"}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-            />
-          </label>
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">
-              Condominio USD / mes (0 si no aplica)
-            </span>
-            <input
-              value={form.administrationUsd}
-              onChange={(e) =>
-                setForm({ ...form, administrationUsd: e.target.value })
-              }
-              placeholder="180"
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-            />
-          </label>
-          {showsBedsBaths(form.type) ? (
+          ) : null}
+          {step === 3 ? (
+            <DetailsFields form={form} set={set} errors={errors} />
+          ) : null}
+          {step === 4 ? (
             <>
-              <label className="block space-y-1.5 text-sm">
-                <span className="text-muted-foreground">Habitaciones</span>
-                <input
-                  value={form.beds}
-                  onChange={(e) =>
-                    setForm({ ...form, beds: e.target.value.replace(/\D/g, "") })
-                  }
-                  inputMode="numeric"
-                  enterKeyHint="next"
-                  placeholder="3"
-                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-                />
-              </label>
-              <label className="block space-y-1.5 text-sm">
-                <span className="text-muted-foreground">Baños</span>
-                <input
-                  value={form.baths}
-                  onChange={(e) =>
-                    setForm({ ...form, baths: e.target.value.replace(/\D/g, "") })
-                  }
-                  inputMode="numeric"
-                  enterKeyHint="next"
-                  placeholder="2"
-                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-                />
-              </label>
-            </>
-          ) : null}
-          {showsConstructionM2(form.type) ? (
-            <label className="block space-y-1.5 text-sm">
-              <span className="text-muted-foreground">m² de construcción</span>
-              <input
-                value={form.areaM2}
-                onChange={(e) => setForm({ ...form, areaM2: e.target.value })}
-                placeholder="145"
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
+              <PhotosField
+                images={form.images}
+                onChange={updateImages}
+                error={errors.images}
               />
-            </label>
-          ) : null}
-          {showsLotM2(form.type) ? (
-            <label className="block space-y-1.5 text-sm">
-              <span className="text-muted-foreground">m² de terreno</span>
-              <input
-                value={form.lotM2}
-                onChange={(e) => setForm({ ...form, lotM2: e.target.value })}
-                placeholder={form.type === "terrenos" ? "500" : "250"}
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-              />
-            </label>
-          ) : null}
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">Descripción (mín. 40 caracteres)</span>
-            <textarea
-              value={form.description}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
-              rows={5}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-            />
-            <span className="text-xs text-muted-foreground">
-              {form.description.trim().length}/40 · incluye luz, vista, puestos
-            </span>
-          </label>
-          <label className="block space-y-1.5 text-sm">
-            <span className="text-muted-foreground">
-              Características (separadas por coma)
-            </span>
-            <input
-              value={form.features}
-              onChange={(e) => setForm({ ...form, features: e.target.value })}
-              placeholder="Balcón, 2 puestos, vigilancia"
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-            />
-          </label>
-          <label className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
-            <input
-              type="checkbox"
-              checked={form.showWhatsapp}
-              onChange={(e) =>
-                setForm({ ...form, showWhatsapp: e.target.checked })
-              }
-              className="mt-1"
-            />
-            <span className="space-y-1">
-              <span className="block text-foreground">
-                Mostrar WhatsApp en la ficha (opt-in)
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                Opcional. Si no marcas, el contacto sigue por preguntas en
-                Musas.
-              </span>
-            </span>
-          </label>
-          {form.showWhatsapp ? (
-            <label className="block space-y-1.5 text-sm">
-              <span className="text-muted-foreground">WhatsApp (con código país)</span>
-              <input
-                value={form.contactWhatsapp}
-                onChange={(e) =>
-                  setForm({ ...form, contactWhatsapp: e.target.value })
-                }
-                placeholder="58412xxxxxxx"
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-              />
-            </label>
-          ) : null}
-          <label className="flex items-start gap-3 rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
-            <input
-              type="checkbox"
-              checked={form.showInstagram}
-              onChange={(e) =>
-                setForm({ ...form, showInstagram: e.target.checked })
-              }
-              className="mt-1"
-            />
-            <span className="space-y-1">
-              <span className="block text-foreground">
-                Mostrar Instagram en la ficha (opt-in)
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                Ideal para asesores con proyección en redes.
-              </span>
-            </span>
-          </label>
-          {form.showInstagram ? (
-            <label className="block space-y-1.5 text-sm">
-              <span className="text-muted-foreground">Instagram (@ o URL)</span>
-              <input
-                value={form.contactInstagram}
-                onChange={(e) =>
-                  setForm({ ...form, contactInstagram: e.target.value })
-                }
-                placeholder="@tuagencia"
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground"
-              />
-            </label>
-          ) : null}
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="h-11 rounded-full border border-border px-5 text-sm text-foreground hover:bg-accent"
-            >
-              Atrás
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void saveDetails()}
-              className="interactive-surface h-11 rounded-full bg-neon px-6 text-sm font-semibold text-primary-foreground"
-            >
-              Guardar y seguir
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {step === 3 ? (
-        <div className="mt-8 space-y-6">
-          <div>
-            <p className="text-sm text-muted-foreground">
-              Fotos: mínimo 1 para publicar. Recomendamos{" "}
-              <strong className="text-foreground">3–6 fotos</strong> (fachada,
-              sala, cocina, habitación). ¿Sesión profesional?{" "}
-              <Link
-                href={
-                  listingId
-                    ? `/preferencial?listingId=${listingId}&paquete=fotos`
-                    : "/preferencial?paquete=fotos"
-                }
-                className="text-neon hover:underline"
-              >
-                Preferencial
-              </Link>
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {form.images.length} foto{form.images.length === 1 ? "" : "s"}
-              {form.images.length > 0 && form.images.length < 3
-                ? " · añade más para mejorar la ficha"
-                : ""}
-              {form.images.length > 0
-                ? " · puedes eliminar o marcar la principal"
-                : ""}
-            </p>
-            <div className="mt-3">
-              <ListingImageUploadButton
-                currentCount={form.images.length}
-                onUploaded={(urls) => {
-                  updateImages((images) => [...images, ...urls]);
-                }}
-              />
-            </div>
-            {form.images.length > 0 ? (
-              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {form.images.map((src, index) => (
-                  <li
-                    key={src}
-                    className="group relative overflow-hidden rounded-lg border border-border bg-muted/40"
-                  >
-                    <div className="relative aspect-[4/3] w-full">
-                      <ListingImage src={src} alt="" sizes="(max-width: 640px) 50vw, 240px" fit="contain" />
-                    </div>
-                    {index === 0 ? (
-                      <span className="absolute left-2 top-2 rounded-full bg-neon px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                        Principal
-                      </span>
-                    ) : null}
-                    <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-gradient-to-t from-black/70 to-transparent p-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
-                      {index !== 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => setCoverImage(src)}
-                          className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-white/15 px-2 py-1.5 text-[11px] text-white backdrop-blur hover:bg-white/25"
-                          aria-label="Usar como foto principal"
-                        >
-                          <Star className="size-3" aria-hidden />
-                          Principal
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => removeImage(src)}
-                        className="inline-flex items-center justify-center gap-1 rounded-full bg-red-500/80 px-2 py-1.5 text-[11px] text-white hover:bg-red-500"
-                        aria-label="Eliminar foto"
-                      >
-                        <Trash2 className="size-3" aria-hidden />
-                        Quitar
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-          {duplicate ? (
-            <div className="space-y-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
-              <p className="font-medium text-foreground">
-                Este inmueble ya está publicado en Musas
-              </p>
-              <p className="text-muted-foreground">
-                Encontramos una ficha de otra persona en el mismo lugar, del
-                mismo tipo y con los mismos m². Para evitar duplicados, no se
-                puede publicar dos veces.
-              </p>
-              <Link
-                href={`/inmuebles/${duplicate.slug}`}
-                target="_blank"
-                className="flex items-center gap-3 rounded-lg border border-border bg-background p-2 hover:border-neon/40"
-              >
-                {duplicate.image ? (
-                  <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-md">
-                    <ListingImage src={duplicate.image} alt="" sizes="80px" />
-                  </span>
-                ) : null}
-                <span className="min-w-0">
-                  <span className="block truncate font-medium text-foreground">
-                    {duplicate.title}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {duplicate.neighborhood} ·{" "}
-                    {formatPrice(duplicate.priceUsd, duplicate.operationType)}
-                  </span>
-                </span>
-              </Link>
-              {claimed ? (
-                <p className="text-emerald-700 dark:text-emerald-300">
-                  Recibimos tu reclamo. El equipo Musas lo revisará y te
-                  escribirá.
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    void claimDuplicate({ listingId: duplicate._id })
-                      .then(() => {
-                        setClaimed(true);
-                        toast.success("Reclamo enviado al equipo Musas");
-                      })
-                      .catch((e) =>
-                        toast.error(e instanceof Error ? e.message : "Error"),
-                      )
-                      .finally(() => setBusy(false));
-                  }}
-                  className="interactive-surface inline-flex h-10 items-center rounded-full border border-amber-600/60 px-4 text-sm font-medium text-amber-800 hover:bg-amber-500/15 dark:text-amber-200"
-                >
-                  Reclamar este inmueble
-                </button>
-              )}
-            </div>
-          ) : null}
-          <label className="flex items-start gap-3 rounded-xl border border-border p-4 text-sm">
-            <input
-              type="checkbox"
-              checked={declared}
-              onChange={(e) => setDeclared(e.target.checked)}
-              className="mt-0.5 size-4 accent-[color:var(--neon)]"
-            />
-            <span>
-              <span className="font-medium text-foreground">
-                {declarationLabel}
-              </span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">
-                {isAgent
-                  ? "La ficha mostrará «Exclusiva · Representado por» tu perfil."
-                  : "La ficha mostrará «Publicado por su propietario»."}{" "}
-                Obligatorio para publicar.
-              </span>
-            </span>
-          </label>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="h-11 rounded-full border border-border px-5 text-sm text-foreground hover:bg-accent"
-            >
-              Atrás
-            </button>
-            <button
-              type="button"
-              disabled={
-                busy || form.images.length < 1 || !declared || !!duplicate
-              }
-              onClick={() => void publish()}
-              className="interactive-surface h-11 rounded-full bg-neon px-6 text-sm font-semibold text-primary-foreground disabled:opacity-40"
-            >
-              {form.operationType === "alquiler"
-                ? "Publicar alquiler"
-                : "Publicar en venta"}
-            </button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Al publicar, la ficha queda visible con el estado{" "}
-            <span className="text-foreground">En revisión</span>
-            {form.operationType === "alquiler" ? " (alquiler USD/mes)" : ""}.
-            Cuando el equipo la revise, verás el check verde{" "}
-            <span className="text-emerald-600 dark:text-emerald-400">
-              Revisado por Musas
-            </span>
-            .{" "}
-            {form.operationType === "venta" ? (
-              <>
-                ¿Fotos o acompañamiento?{" "}
+              <p className="mt-5 text-xs text-muted-foreground">
+                ¿Prefieres fotos profesionales?{" "}
                 <Link
                   href={
                     listingId
-                      ? `/preferencial?listingId=${listingId}`
-                      : "/preferencial"
+                      ? `/preferencial?listingId=${listingId}&paquete=fotos`
+                      : "/preferencial?paquete=fotos"
                   }
-                  className="text-neon hover:underline"
+                  className="font-semibold text-primary hover:underline"
                 >
-                  Preferencial
+                  Pide una sesión con Musas
                 </Link>
                 .
-              </>
-            ) : (
-              "Preferencial aplica a venta; alquiler se coordina directo."
-            )}
-          </p>
+              </p>
+            </>
+          ) : null}
+
+          {step === 5 ? (
+            <div className="space-y-8">
+              {/* Resumen */}
+              <div className="flex gap-4 rounded-2xl bg-secondary p-3">
+                <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-24 sm:w-32">
+                  {form.images[0] ? (
+                    <ListingImage src={form.images[0]} alt="" sizes="128px" />
+                  ) : null}
+                </div>
+                <div className="min-w-0 py-1">
+                  <p className="text-xs text-muted-foreground">
+                    {isRent ? "En alquiler" : "En venta"} ·{" "}
+                    {PROPERTY_TYPE_LABELS[form.type]}
+                  </p>
+                  <p className="truncate font-semibold text-foreground">
+                    {form.title || "Sin título"}
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
+                    <MapPin className="size-3.5 shrink-0" aria-hidden />
+                    {form.neighborhood || "Sin sector"}, {cityName(form.cityId)}
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-primary">
+                    {Number(form.priceUsd)
+                      ? formatPrice(Number(form.priceUsd), form.operationType)
+                      : "Sin precio"}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h2 className="text-base font-semibold text-foreground">
+                  ¿Cómo te contactan?
+                </h2>
+                <p className="mt-0.5 mb-3 text-sm text-muted-foreground">
+                  Lo tomamos de tu cuenta. Puedes apagarlo si prefieres solo
+                  preguntas.
+                </p>
+                <ContactFields form={form} set={set} errors={{}} />
+              </div>
+
+              {duplicate ? (
+                <div className="space-y-3 rounded-2xl border border-amber-500/50 bg-amber-500/10 p-4 text-sm">
+                  <p className="font-semibold text-foreground">
+                    Este inmueble ya está publicado en Musas
+                  </p>
+                  <p className="text-muted-foreground">
+                    Encontramos una ficha de otra persona en el mismo lugar, del
+                    mismo tipo y con los mismos m². Para evitar duplicados, no
+                    se puede publicar dos veces.
+                  </p>
+                  <Link
+                    href={`/inmuebles/${duplicate.slug}`}
+                    target="_blank"
+                    className="flex items-center gap-3 rounded-xl border border-border bg-background p-2 hover:border-primary/40"
+                  >
+                    {duplicate.image ? (
+                      <span className="relative block h-14 w-20 shrink-0 overflow-hidden rounded-lg">
+                        <ListingImage
+                          src={duplicate.image}
+                          alt=""
+                          sizes="80px"
+                        />
+                      </span>
+                    ) : null}
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-foreground">
+                        {duplicate.title}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {duplicate.neighborhood} ·{" "}
+                        {formatPrice(
+                          duplicate.priceUsd,
+                          duplicate.operationType,
+                        )}
+                      </span>
+                    </span>
+                  </Link>
+                  {claimed ? (
+                    <p className="text-emerald-700 dark:text-emerald-300">
+                      Recibimos tu reclamo. El equipo de Musas lo revisará y te
+                      escribirá.
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setBusy(true);
+                        void claimDuplicate({ listingId: duplicate._id })
+                          .then(() => {
+                            setClaimed(true);
+                            toast.success("Reclamo enviado al equipo de Musas");
+                          })
+                          .catch((e) =>
+                            toast.error(
+                              e instanceof Error ? e.message : "Error",
+                            ),
+                          )
+                          .finally(() => setBusy(false));
+                      }}
+                      className="interactive-surface inline-flex h-10 items-center rounded-full border border-amber-600/60 px-4 text-sm font-medium text-amber-800 hover:bg-amber-500/15 dark:text-amber-200"
+                    >
+                      Es mío: reclamar este inmueble
+                    </button>
+                  )}
+                </div>
+              ) : null}
+
+              <label
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm transition",
+                  declared ? "border-primary bg-primary/5" : "border-border",
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={declared}
+                  onChange={(e) => setDeclared(e.target.checked)}
+                  className="mt-0.5 size-5 accent-[color:var(--primary)]"
+                />
+                <span>
+                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                    <ShieldCheck className="size-4 text-primary" aria-hidden />
+                    {isAgent
+                      ? "Tengo la exclusiva autorizada por el propietario"
+                      : "Soy el propietario de este inmueble"}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {isAgent
+                      ? "Tu ficha dirá «Exclusiva» y llevará a tu perfil."
+                      : "Tu ficha dirá «Publicado por su propietario»."}
+                  </span>
+                </span>
+              </label>
+
+              <div className="rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
+                Al publicar, tu ficha queda visible enseguida. Cuando el equipo
+                de Musas la revise, aparecerá el sello{" "}
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                  Revisado por Musas
+                </span>
+                .
+              </div>
+
+              {missing.length > 0 ? (
+                <div className="text-sm">
+                  <p className="font-semibold text-foreground">
+                    Para publicar falta:
+                  </p>
+                  <ul className="mt-1.5 space-y-1">
+                    {missing.map((m) => (
+                      <li
+                        key={m}
+                        className="flex items-center gap-2 text-muted-foreground"
+                      >
+                        <span
+                          className="size-1.5 rounded-full bg-destructive"
+                          aria-hidden
+                        />
+                        {m}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                  <Check className="size-4" aria-hidden /> Todo listo para
+                  publicar
+                </p>
+              )}
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      </section>
+
+      {/* Navegación: fija abajo en móvil */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:static sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={() => goTo(step - 1)}
+              className="interactive-surface inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-medium text-foreground hover:bg-accent"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+              Atrás
+            </button>
+          ) : (
+            <span />
+          )}
+          {step < TOTAL ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void next()}
+              className="interactive-surface inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:flex-none"
+            >
+              {busy ? "Guardando…" : `Siguiente: ${PUBLISH_STEPS[step]}`}
+              <ArrowRight className="size-4" aria-hidden />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={busy || missing.length > 0}
+              onClick={() => void publish()}
+              className="interactive-surface inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground disabled:opacity-50 sm:flex-none"
+            >
+              {busy
+                ? "Publicando…"
+                : isRent
+                  ? "Publicar alquiler"
+                  : "Publicar en venta"}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,410 +1,291 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useState } from "react";
+import type { FunctionReturnType } from "convex/server";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { ArrowLeft, ExternalLink, ShieldCheck } from "lucide-react";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
-import { ListingImage } from "@/components/listings/listing-image";
 import { BackendGate } from "@/components/system/backend-gate";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { ListingPreferentialModule } from "@/components/dashboard/listing-preferential-module";
 import { ListingStatusModule } from "@/components/dashboard/listing-status-module";
-import { CITIES } from "@/data/cities";
-import type { LatLng } from "@/data/geo";
-import { LocationPickerLazy } from "@/components/explore/location-picker-lazy";
-import { SectorAutocomplete } from "@/components/sell/sector-autocomplete";
-import { ListingImageUploadButton } from "@/components/sell/listing-image-upload-button";
 import {
-  PROPERTY_TYPES,
-  PROPERTY_TYPE_LABELS,
-  showsBedsBaths,
-  showsLotM2,
-  type PropertyType,
-} from "@/lib/property-types";
-import { Trash2 } from "lucide-react";
+  BasicsFields,
+  ContactFields,
+  DetailsFields,
+  EMPTY_LISTING_FORM,
+  LocationFields,
+  PhotosField,
+  hasErrors,
+  listingPayload,
+  validateBasics,
+  validateDetails,
+  validateLocation,
+  validatePhotos,
+  type ListingFormErrors,
+  type ListingFormValues,
+} from "@/components/sell/listing-form";
+import { cn } from "@/lib/utils";
 
-const fieldClass =
-  "w-full rounded-xl border border-border bg-background px-4 py-3 text-foreground";
-const selectClass = `${fieldClass} pr-10`;
-const pairClass = "grid gap-4 sm:grid-cols-2";
+type MyListing = NonNullable<FunctionReturnType<typeof api.listings.getMine>>;
 
-function EditListing() {
-  const params = useParams<{ id: string }>();
+const SECTIONS = [
+  { id: "basico", label: "Lo básico" },
+  { id: "ubicacion", label: "Dónde está" },
+  { id: "detalle", label: "Cómo es" },
+  { id: "fotos", label: "Fotos" },
+  { id: "contacto", label: "Contacto" },
+] as const;
+
+const STATUS_LABEL: Record<string, string> = {
+  draft: "Borrador",
+  published: "Publicada",
+  paused: "Pausada",
+  sold: "Vendida",
+  rented: "Alquilada",
+};
+
+function formFromListing(l: MyListing): ListingFormValues {
+  return {
+    ...EMPTY_LISTING_FORM,
+    title: l.title,
+    type: l.type,
+    operationType: l.operationType ?? "venta",
+    cityId: l.cityId,
+    neighborhood: l.neighborhood,
+    priceUsd: l.priceUsd ? String(l.priceUsd) : "",
+    administrationUsd: l.administrationUsd ? String(l.administrationUsd) : "",
+    beds: String(l.beds),
+    baths: String(l.baths),
+    areaM2: l.areaM2 ? String(l.areaM2) : "",
+    lotM2: l.lotM2 ? String(l.lotM2) : "",
+    description: l.description,
+    features: l.features.join(", "),
+    contactWhatsapp: l.contactWhatsapp ?? "",
+    showWhatsapp: !!l.contactWhatsapp?.trim(),
+    contactInstagram: l.contactInstagram ?? "",
+    showInstagram: !!l.contactInstagram?.trim(),
+    contactTouched: true,
+    lat: typeof l.lat === "number" ? l.lat : null,
+    lng: typeof l.lng === "number" ? l.lng : null,
+    images: l.images,
+  };
+}
+
+function allErrors(f: ListingFormValues): ListingFormErrors {
+  return {
+    ...validateBasics(f),
+    ...validateLocation(f),
+    ...validateDetails(f),
+    ...validatePhotos(f),
+  };
+}
+
+function SectionCard({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className="scroll-mt-28 rounded-3xl border border-border bg-card p-5 sm:p-7"
+    >
+      <h2 className="mb-5 font-[family-name:var(--font-bricolage)] text-xl font-bold tracking-[-0.4px] text-foreground">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function EditListingForm({ listing }: { listing: MyListing }) {
   const router = useRouter();
-  const id = params.id as Id<"listings">;
-  const listing = useQuery(api.listings.getMine, { id });
+  const id = listing._id as Id<"listings">;
+  const me = useQuery(api.users.me);
   const preferentialRequests = useQuery(api.preferential.myRequests);
   const updateListing = useMutation(api.listings.updateListing);
   const publishListing = useMutation(api.listings.publishListing);
-  const [form, setForm] = useState<Record<string, string>>({});
-  const [images, setImages] = useState<string[]>([]);
-  const [pin, setPin] = useState<LatLng | null>(null);
+  const [initial] = useState(() => formFromListing(listing));
+  const [form, setForm] = useState<ListingFormValues>(initial);
   const [mapNonce, setMapNonce] = useState(0);
+  const [showErrors, setShowErrors] = useState(false);
+  const [declared, setDeclared] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [savedForm, setSavedForm] = useState(initial);
 
-  useEffect(() => {
-    if (!listing) return;
-    setForm({
-      title: listing.title,
-      type: listing.type,
-      operationType: listing.operationType ?? "venta",
-      cityId: listing.cityId,
-      neighborhood: listing.neighborhood,
-      priceUsd: String(listing.priceUsd),
-      administrationUsd: String(listing.administrationUsd),
-      beds: String(listing.beds),
-      baths: String(listing.baths),
-      areaM2: String(listing.areaM2),
-      lotM2: String(listing.lotM2 ?? ""),
-      description: listing.description,
-      features: listing.features.join(", "),
-      contactWhatsapp: listing.contactWhatsapp ?? "",
-      contactInstagram: listing.contactInstagram ?? "",
-    });
-    setImages(listing.images);
-    setPin(
-      typeof listing.lat === "number" && typeof listing.lng === "number"
-        ? { lat: listing.lat, lng: listing.lng }
-        : null,
-    );
-  }, [listing]);
+  const set = (patch: Partial<ListingFormValues>) =>
+    setForm((prev) => ({ ...prev, ...patch }));
+  const errors = showErrors ? allErrors(form) : {};
+  const dirty = JSON.stringify(form) !== JSON.stringify(savedForm);
+  const isDraft = listing.status === "draft";
+  const isAgent = me?.accountKind === "realtor";
 
-  if (listing === undefined) {
-    return <p className="p-10 text-muted-foreground">Cargando…</p>;
+  async function save(): Promise<boolean> {
+    const e = allErrors(form);
+    // Un borrador se puede guardar incompleto; una ficha publicada no.
+    const blocking = isDraft ? validateBasics(form) : e;
+    if (hasErrors(blocking)) {
+      setShowErrors(true);
+      toast.error("Revisa los campos marcados en rojo");
+      return false;
+    }
+    setBusy(true);
+    try {
+      await updateListing({ id, ...listingPayload(form) });
+      setSavedForm(form);
+      toast.success("Cambios guardados");
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo guardar");
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
-  if (listing === null) {
-    return <p className="p-10 text-muted-foreground">No encontrado.</p>;
+
+  async function publish() {
+    if (hasErrors(allErrors(form))) {
+      setShowErrors(true);
+      toast.error("Completa los campos marcados para publicar");
+      return;
+    }
+    if (!declared) {
+      toast.error("Confirma tu declaración para publicar");
+      return;
+    }
+    if (!(await save())) return;
+    setBusy(true);
+    try {
+      await publishListing({
+        id,
+        representation: isAgent ? "exclusive_agent" : "owner",
+        declared: true,
+      });
+      toast.success("¡Tu inmueble está publicado!");
+      router.push(`/inmuebles/${listing.slug}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo publicar");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="mx-auto w-full max-w-[96rem] px-5 py-10 sm:px-8 lg:px-12">
-      <h1 className="text-2xl font-semibold text-foreground">Editar inmueble</h1>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[7fr_3fr] lg:gap-8">
-        <div className="min-w-0 space-y-4">
-          <div className={pairClass}>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">Operación</span>
-              <select
-                value={form.operationType ?? "venta"}
-                onChange={(e) =>
-                  setForm({ ...form, operationType: e.target.value })
-                }
-                className={selectClass}
+    <div className="mx-auto w-full max-w-6xl px-5 pb-36 pt-8 sm:px-8 lg:pb-16">
+      <Link
+        href="/dashboard/inmuebles"
+        className="interactive-surface inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Mis inmuebles
+      </Link>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary">
+            {STATUS_LABEL[listing.status] ?? listing.status}
+          </span>
+          <h1 className="mt-2 font-[family-name:var(--font-bricolage)] text-[1.75rem] leading-tight font-bold tracking-[-0.6px] text-foreground sm:text-[2.1rem]">
+            {form.title || "Editar inmueble"}
+          </h1>
+        </div>
+        <Link
+          href={`/inmuebles/${listing.slug}`}
+          target="_blank"
+          className="interactive-surface inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-accent"
+        >
+          <ExternalLink className="size-4" aria-hidden />
+          Ver ficha
+        </Link>
+      </div>
+
+      {/* Atajos a cada sección */}
+      <nav
+        aria-label="Secciones"
+        className="sticky top-0 z-20 -mx-5 mt-6 overflow-x-auto border-b border-border bg-background/95 px-5 py-3 backdrop-blur-md sm:-mx-8 sm:px-8 [scrollbar-width:none]"
+      >
+        <ul className="flex gap-2">
+          {SECTIONS.map((s, i) => (
+            <li key={s.id}>
+              <a
+                href={`#${s.id}`}
+                className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-3.5 text-sm text-foreground hover:border-primary/40"
               >
-                <option value="venta">Venta</option>
-                <option value="alquiler">Alquiler (USD/mes)</option>
-              </select>
-            </label>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">Tipo</span>
-              <select
-                value={form.type ?? "apartamentos"}
-                onChange={(e) => setForm({ ...form, type: e.target.value })}
-                className={selectClass}
-              >
-                {PROPERTY_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {PROPERTY_TYPE_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+                <span className="text-xs font-bold text-primary">{i + 1}</span>
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-          <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Título</span>
-            <input
-              value={form.title ?? ""}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className={fieldClass}
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+        <div className="min-w-0 space-y-5">
+          <SectionCard id="basico" title="Lo básico">
+            <BasicsFields form={form} set={set} errors={errors} />
+          </SectionCard>
+          <SectionCard id="ubicacion" title="Dónde está">
+            <LocationFields
+              form={form}
+              set={set}
+              errors={errors}
+              mapNonce={mapNonce}
+              onRecenter={() => setMapNonce((n) => n + 1)}
             />
-          </label>
-
-          <div className={pairClass}>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">Ciudad</span>
-              <select
-                value={form.cityId}
-                onChange={(e) => {
-                  setForm({ ...form, cityId: e.target.value });
-                  setPin(null);
-                }}
-                className={selectClass}
-              >
-                {CITIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">Urbanización / sector</span>
-              <SectorAutocomplete
-                cityId={form.cityId || "caracas"}
-                value={form.neighborhood ?? ""}
-                onChange={(neighborhood) =>
-                  setForm({ ...form, neighborhood })
-                }
-                onSelectPlace={({ label, coords }) => {
-                  setForm({ ...form, neighborhood: label });
-                  setPin(coords);
-                  setMapNonce((n) => n + 1);
-                }}
-              />
-            </label>
-          </div>
-          <p className="-mt-2 text-xs text-muted-foreground">
-            Elige una sugerencia de sector para centrar el mapa y colocar el
-            pin.
-          </p>
-
-          <div className={pairClass}>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">
-                {form.operationType === "alquiler"
-                  ? "Renta USD / mes"
-                  : "Precio USD"}
-              </span>
-              <input
-                value={form.priceUsd ?? ""}
-                onChange={(e) =>
-                  setForm({ ...form, priceUsd: e.target.value })
-                }
-                className={fieldClass}
-              />
-            </label>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">
-                Condominio USD / mes
-              </span>
-              <input
-                value={form.administrationUsd ?? ""}
-                onChange={(e) =>
-                  setForm({ ...form, administrationUsd: e.target.value })
-                }
-                className={fieldClass}
-              />
-            </label>
-          </div>
-
-          {showsBedsBaths((form.type as PropertyType) || "apartamentos") ? (
-            <div className={pairClass}>
-              <label className="block space-y-1 text-sm">
-                <span className="text-muted-foreground">Habitaciones</span>
-                <input
-                  value={form.beds ?? ""}
-                  onChange={(e) => setForm({ ...form, beds: e.target.value })}
-                  className={fieldClass}
-                />
-              </label>
-              <label className="block space-y-1 text-sm">
-                <span className="text-muted-foreground">Baños</span>
-                <input
-                  value={form.baths ?? ""}
-                  onChange={(e) => setForm({ ...form, baths: e.target.value })}
-                  className={fieldClass}
-                />
-              </label>
-            </div>
-          ) : null}
-
-          <div
-            className={
-              showsLotM2((form.type as PropertyType) || "casas")
-                ? pairClass
-                : undefined
-            }
-          >
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">m² de construcción</span>
-              <input
-                value={form.areaM2 ?? ""}
-                onChange={(e) => setForm({ ...form, areaM2: e.target.value })}
-                className={fieldClass}
-              />
-            </label>
-            {showsLotM2((form.type as PropertyType) || "casas") ? (
-              <label className="block space-y-1 text-sm">
-                <span className="text-muted-foreground">m² de terreno</span>
-                <input
-                  value={form.lotM2 ?? ""}
-                  onChange={(e) => setForm({ ...form, lotM2: e.target.value })}
-                  className={fieldClass}
-                />
-              </label>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Ubicación en el mapa</p>
-            <LocationPickerLazy
-              cityId={form.cityId || "caracas"}
-              value={pin}
-              onChange={setPin}
-              viewNonce={mapNonce}
+          </SectionCard>
+          <SectionCard id="detalle" title="Cómo es">
+            <DetailsFields form={form} set={set} errors={errors} />
+          </SectionCard>
+          <SectionCard id="fotos" title="Fotos">
+            <PhotosField
+              images={form.images}
+              onChange={(images) => set({ images })}
+              error={errors.images}
             />
-            {pin ? (
-              <p className="text-[11px] text-neon/80">
-                Pin: {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}
-              </p>
-            ) : (
-              <p className="text-[11px] text-amber-200/80">
-                Sin pin — obligatorio para publicar / salir en mapa.
-              </p>
-            )}
-          </div>
+          </SectionCard>
+          <SectionCard id="contacto" title="Contacto">
+            <ContactFields form={form} set={set} errors={errors} />
+          </SectionCard>
 
-          <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Descripción</span>
-            <textarea
-              value={form.description ?? ""}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
-              rows={5}
-              className={fieldClass}
-            />
-          </label>
-
-          <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">Features (coma)</span>
-            <input
-              value={form.features ?? ""}
-              onChange={(e) => setForm({ ...form, features: e.target.value })}
-              className={fieldClass}
-            />
-          </label>
-
-          <div className={pairClass}>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">
-                WhatsApp (vacío = oculto)
-              </span>
-              <input
-                value={form.contactWhatsapp ?? ""}
-                onChange={(e) =>
-                  setForm({ ...form, contactWhatsapp: e.target.value })
-                }
-                placeholder="58412xxxxxxx"
-                className={fieldClass}
-              />
-            </label>
-            <label className="block space-y-1 text-sm">
-              <span className="text-muted-foreground">
-                Instagram (vacío = perfil)
-              </span>
-              <input
-                value={form.contactInstagram ?? ""}
-                onChange={(e) =>
-                  setForm({ ...form, contactInstagram: e.target.value })
-                }
-                placeholder="@tuagencia"
-                className={fieldClass}
-              />
-            </label>
-          </div>
-
-          <div className="space-y-1.5">
-            <p className="text-sm text-muted-foreground">Fotos del inmueble</p>
-            <ListingImageUploadButton
-              currentCount={images.length}
-              onUploaded={(urls) => {
-                setImages((prev) => [...prev, ...urls]);
-              }}
-            />
-          </div>
-          {images.length > 0 ? (
-            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {images.map((src) => (
-                <li
-                  key={src}
-                  className="relative overflow-hidden rounded-lg border border-border bg-muted/40"
-                >
-                  <div className="relative aspect-[4/3] w-full">
-                    <ListingImage src={src} alt="" sizes="(max-width: 640px) 50vw, 240px" fit="contain" />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setImages((prev) => prev.filter((u) => u !== src))
-                    }
-                    className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-red-500/85 px-2 py-1 text-[11px] text-white"
-                    aria-label="Eliminar foto"
-                  >
-                    <Trash2 className="size-3" aria-hidden />
-                    Quitar
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <div className="flex flex-wrap gap-3 pt-4">
-            <button
-              type="button"
-              className="h-11 rounded-full bg-neon px-5 text-sm font-semibold text-primary-foreground"
-              onClick={() => {
-                if (!pin) {
-                  toast.error("Marca la ubicación en el mapa");
-                  return;
-                }
-                const type = (form.type as PropertyType) || "apartamentos";
-                void updateListing({
-                  id,
-                  title: form.title,
-                  type,
-                  operationType: (form.operationType === "alquiler"
-                    ? "alquiler"
-                    : "venta") as "venta" | "alquiler",
-                  cityId: form.cityId,
-                  neighborhood: form.neighborhood,
-                  priceUsd: Number(form.priceUsd) || 0,
-                  administrationUsd: Number(form.administrationUsd) || 0,
-                  beds: Number(form.beds) || 0,
-                  baths: Number(form.baths) || 0,
-                  areaM2: Number(form.areaM2) || 0,
-                  lotM2: showsLotM2(type) ? Number(form.lotM2) || 0 : undefined,
-                  description: form.description,
-                  features: (form.features ?? "")
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                  contactWhatsapp: (form.contactWhatsapp ?? "").trim(),
-                  contactInstagram: (form.contactInstagram ?? "").trim(),
-                  lat: pin.lat,
-                  lng: pin.lng,
-                  images,
-                })
-                  .then(() => toast.success("Guardado"))
-                  .catch((e) =>
-                    toast.error(e instanceof Error ? e.message : "Error"),
-                  );
-              }}
+          {isDraft ? (
+            <label
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm transition",
+                declared
+                  ? "border-primary bg-primary/5"
+                  : "border-border bg-card",
+              )}
             >
-              Guardar
-            </button>
-            <button
-              type="button"
-              className="h-11 rounded-full border border-border px-5 text-sm text-foreground hover:bg-accent"
-              onClick={() =>
-                void publishListing({ id })
-                  .then(() => {
-                    toast.success("Publicado");
-                    router.push(`/inmuebles/${listing.slug}`);
-                  })
-                  .catch((e) =>
-                    toast.error(e instanceof Error ? e.message : "Error"),
-                  )
-              }
-            >
-              Publicar
-            </button>
-          </div>
+              <input
+                type="checkbox"
+                checked={declared}
+                onChange={(e) => setDeclared(e.target.checked)}
+                className="mt-0.5 size-5 accent-[color:var(--primary)]"
+              />
+              <span>
+                <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <ShieldCheck className="size-4 text-primary" aria-hidden />
+                  {isAgent
+                    ? "Tengo la exclusiva autorizada por el propietario"
+                    : "Soy el propietario de este inmueble"}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  Necesario para publicar.
+                </span>
+              </span>
+            </label>
+          ) : null}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <ListingStatusModule
             listingId={id}
             status={listing.status}
@@ -419,8 +300,69 @@ function EditListing() {
           />
         </aside>
       </div>
+
+      {/* Barra para guardar, siempre a mano */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 sm:px-3">
+          <p className="hidden text-sm text-muted-foreground sm:block">
+            {dirty ? "Tienes cambios sin guardar" : "Todo guardado"}
+          </p>
+          <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+            <button
+              type="button"
+              disabled={busy || !dirty}
+              onClick={() => void save()}
+              className={cn(
+                "interactive-surface inline-flex h-12 flex-1 items-center justify-center rounded-full px-6 text-sm font-semibold disabled:opacity-50 sm:flex-none",
+                isDraft
+                  ? "border border-border bg-card text-foreground hover:bg-accent"
+                  : "bg-primary text-primary-foreground",
+              )}
+            >
+              {busy ? "Guardando…" : dirty ? "Guardar cambios" : "Guardado"}
+            </button>
+            {isDraft ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void publish()}
+                className="interactive-surface inline-flex h-12 flex-1 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground disabled:opacity-50 sm:flex-none"
+              >
+                Publicar
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </div>
   );
+}
+
+function EditListing() {
+  const params = useParams<{ id: string }>();
+  const listing = useQuery(api.listings.getMine, {
+    id: params.id as Id<"listings">,
+  });
+
+  if (listing === undefined) {
+    return <p className="p-10 text-muted-foreground">Cargando…</p>;
+  }
+  if (listing === null) {
+    return (
+      <div className="mx-auto max-w-xl px-5 py-20 text-center">
+        <p className="text-muted-foreground">
+          No encontramos este inmueble en tu cuenta.
+        </p>
+        <Link
+          href="/dashboard/inmuebles"
+          className="mt-3 inline-block font-semibold text-primary"
+        >
+          Volver a Mis inmuebles
+        </Link>
+      </div>
+    );
+  }
+  return <EditListingForm key={listing._id} listing={listing} />;
 }
 
 export default function EditListingPage() {

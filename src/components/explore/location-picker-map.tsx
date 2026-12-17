@@ -13,7 +13,6 @@ import "leaflet/dist/leaflet.css";
 import { CITY_CENTROIDS, type LatLng } from "@/data/geo";
 import { useMapTheme } from "@/hooks/use-map-theme";
 import { getMapTileConfig } from "@/lib/map-tiles";
-import { MapThemeToggle } from "./map-theme-toggle";
 
 const pinIcon = L.divIcon({
   className: "musas-picker-pin",
@@ -72,7 +71,7 @@ export function LocationPickerMap({
   className,
   viewNonce = 0,
 }: LocationPickerMapProps) {
-  const { theme, setTheme } = useMapTheme();
+  const { theme } = useMapTheme();
   const tiles = getMapTileConfig(theme);
   const fallback = CITY_CENTROIDS[cityId] ?? CITY_CENTROIDS.caracas;
   const center: [number, number] = value
@@ -82,12 +81,6 @@ export function LocationPickerMap({
 
   return (
     <div className="relative z-0 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">
-          Capa del mapa
-        </p>
-        <MapThemeToggle theme={theme} onChange={setTheme} />
-      </div>
       <div
         className={
           className ??
@@ -105,9 +98,7 @@ export function LocationPickerMap({
             key={theme + tiles.url}
             attribution={tiles.attribution}
             url={tiles.url}
-            {...(tiles.subdomains
-              ? { subdomains: tiles.subdomains }
-              : {})}
+            {...(tiles.subdomains ? { subdomains: tiles.subdomains } : {})}
           />
           <Recenter
             cityId={cityId}

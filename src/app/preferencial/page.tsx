@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PreferentialPage } from "@/components/preferential/preferential-page";
 
 export const metadata: Metadata = {
-  title: "Preferencial — Musas",
+  title: "Preferencial",
   description:
     "Fotos, revisión legal o acompañamiento. Solicita aquí; cotización y coordinación fuera de la app.",
 };

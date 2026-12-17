@@ -20,16 +20,19 @@ export function ListingsMapLazy({
   listings,
   className,
   national,
+  compact,
 }: {
   listings: Listing[];
   className?: string;
   national?: boolean;
+  compact?: boolean;
 }) {
   return (
     <ListingsMap
       listings={listings}
       className={className}
       national={national}
+      compact={compact}
     />
   );
 }
