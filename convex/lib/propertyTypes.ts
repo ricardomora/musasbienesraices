@@ -10,6 +10,7 @@ export const propertyType = v.union(
   v.literal("oficinas"),
   v.literal("quintas"),
   v.literal("fondos_comercio"),
+  v.literal("otros"),
 );
 
 export const operationType = v.union(

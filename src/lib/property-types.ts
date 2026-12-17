@@ -9,6 +9,7 @@ export const PROPERTY_TYPES = [
   "oficinas",
   "quintas",
   "fondos_comercio",
+  "otros",
 ] as const;
 
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
@@ -22,6 +23,7 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   oficinas: "Oficina",
   quintas: "Quinta",
   fondos_comercio: "Fondo de Comercio",
+  otros: "Otro",
 };
 
 export const PROPERTY_TYPE_PLURAL: Record<PropertyType, string> = {
@@ -33,6 +35,7 @@ export const PROPERTY_TYPE_PLURAL: Record<PropertyType, string> = {
   oficinas: "Oficinas",
   quintas: "Quintas",
   fondos_comercio: "Fondos de Comercio",
+  otros: "Otros",
 };
 
 export function isPropertyType(value: string): value is PropertyType {
@@ -45,7 +48,8 @@ export function showsLotM2(type: PropertyType): boolean {
     type === "casas" ||
     type === "terrenos" ||
     type === "quintas" ||
-    type === "galpones"
+    type === "galpones" ||
+    type === "otros"
   );
 }
 

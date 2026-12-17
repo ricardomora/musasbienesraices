@@ -95,7 +95,8 @@ export function validateDetails(f: ListingFormValues): ListingFormErrors {
         ? "Indica la renta mensual"
         : "Indica el precio de venta";
   }
-  if (showsBedsBaths(f.type)) {
+  // En "Otro" las habitaciones y baños son opcionales.
+  if (showsBedsBaths(f.type) && f.type !== "otros") {
     if (f.beds.trim() === "") e.beds = "Pon 0 si no tiene";
     if (f.baths.trim() === "") e.baths = "Pon 0 si no tiene";
   }
@@ -364,7 +365,7 @@ export function BasicsFields({ form, set, errors }: SectionProps) {
       </div>
       <div className="space-y-2 text-sm">
         <p className="font-medium text-foreground">Tipo de inmueble</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {PROPERTY_TYPES.map((t) => (
             <button
               key={t}
@@ -512,7 +513,7 @@ export function DetailsFields({ form, set, errors }: SectionProps) {
 
       {showsBedsBaths(form.type) ? (
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Habitaciones" error={errors.beds}>
+          <Field label="Habitaciones" error={errors.beds} hint={form.type === "otros" ? "Opcional." : undefined}>
             <input
               value={form.beds}
               onChange={(e) => set({ beds: digits(e.target.value) })}
@@ -521,7 +522,7 @@ export function DetailsFields({ form, set, errors }: SectionProps) {
               className={cn(inputClass, errorBorder(errors.beds))}
             />
           </Field>
-          <Field label="Baños" error={errors.baths}>
+          <Field label="Baños" error={errors.baths} hint={form.type === "otros" ? "Opcional." : undefined}>
             <input
               value={form.baths}
               onChange={(e) => set({ baths: digits(e.target.value) })}
