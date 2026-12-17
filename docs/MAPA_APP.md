@@ -24,6 +24,7 @@ UploadThing (fotos) · MapTiler (mapa).
 | Favoritos | `convex/favorites.ts` |
 | Webhooks internos (sync de Clerk, limpiar catálogo) | `convex/http.ts`, `src/app/api/clerk/route.ts` |
 | Seed / limpiar datos | `convex/seed.ts` |
+| Mi panel del usuario (Resumen, pendientes, preguntas que hice) | `convex/dashboard.ts`, `src/components/dashboard/user-*.tsx` |
 | Panel admin (menú lateral + subrutas) | `src/app/admin/*`, `src/components/admin/*` (datos compartidos en `use-admin-data.ts`) |
 | Asistente de publicación | `src/components/sell/publish-wizard.tsx` |
 
@@ -43,7 +44,10 @@ flowchart LR
   end
   subgraph Cuenta["Con sesión (Clerk)"]
     publicar["/publicar (wizard)"]
+    panel["/dashboard (Resumen)"]
     misInm["/dashboard/inmuebles"]
+    favs["/dashboard/favoritos"]
+    perfilPub["/dashboard/perfil"]
     editar["/dashboard/inmuebles/[id]"]
     mensajes["/dashboard/mensajes"]
     notifs["/dashboard/notificaciones"]
@@ -61,7 +65,10 @@ flowchart LR
   mapa --> ficha
   ficha --> perfil
   ficha -- "pregunta / reporte / favorito" --> mensajes
-  publicar --> misInm --> editar
+  panel --> misInm --> editar
+  panel --> favs
+  panel --> perfilPub
+  publicar --> misInm
   dSubs -- "solicitud Realtor" --> admin
   dPref -- "solicitud Preferencial" --> admin
   ficha -- "reporte" --> admin
