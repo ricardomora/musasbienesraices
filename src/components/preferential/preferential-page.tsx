@@ -179,7 +179,7 @@ function PreferentialContent() {
               </a>
             </div>
           </div>
-          <div className="relative hidden min-h-[320px] lg:block">
+          <div className="relative hidden min-h-[320px] [mask-image:linear-gradient(90deg,transparent_0%,black_45%)] lg:block">
             <Image
               src="/section-interior.jpg"
               alt=""
@@ -188,7 +188,7 @@ function PreferentialContent() {
               className="object-cover"
               preload
             />
-            <div className="absolute inset-0 bg-[linear-gradient(90deg,#3d1019_0%,rgba(61,16,25,0.6)_25%,rgba(52,14,21,0)_65%)]" />
+            <div className="absolute inset-0 bg-[#340e15]/15" />
           </div>
         </div>
       </section>
