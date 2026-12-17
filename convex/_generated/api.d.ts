@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as accounts from "../accounts.js";
 import type * as favorites from "../favorites.js";
 import type * as http from "../http.js";
 import type * as lib from "../lib.js";
@@ -16,6 +17,7 @@ import type * as lib_duplicates from "../lib/duplicates.js";
 import type * as lib_listingImages from "../lib/listingImages.js";
 import type * as lib_propertyTypes from "../lib/propertyTypes.js";
 import type * as lib_realtorPlan from "../lib/realtorPlan.js";
+import type * as lib_roles from "../lib/roles.js";
 import type * as lib_username from "../lib/username.js";
 import type * as listings from "../listings.js";
 import type * as notifications from "../notifications.js";
@@ -34,6 +36,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accounts: typeof accounts;
   favorites: typeof favorites;
   http: typeof http;
   lib: typeof lib;
@@ -42,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   "lib/listingImages": typeof lib_listingImages;
   "lib/propertyTypes": typeof lib_propertyTypes;
   "lib/realtorPlan": typeof lib_realtorPlan;
+  "lib/roles": typeof lib_roles;
   "lib/username": typeof lib_username;
   listings: typeof listings;
   notifications: typeof notifications;

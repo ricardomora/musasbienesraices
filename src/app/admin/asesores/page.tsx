@@ -1,8 +1,9 @@
-import { AdminAdvisorsSection } from "@/components/admin/admin-sections";
+import { redirect } from "next/navigation";
 
-// Client Component con datos de Convex: no puede ser instantánea.
+// Solo redirige; no hay UI que validar como navegación instantánea.
 export const instant = false;
 
+/** "Asesores y niveles" ahora vive dentro de Cuentas. */
 export default function Page() {
-  return <AdminAdvisorsSection />;
+  redirect("/admin/cuentas");
 }

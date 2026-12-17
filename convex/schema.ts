@@ -48,6 +48,9 @@ export default defineSchema({
     photoUrl: v.optional(v.string()),
     photoKey: v.optional(v.string()),
     role: v.union(v.literal("user"), v.literal("admin")),
+    /** Admin nombrado desde el panel (los de ADMIN_EMAILS no lo necesitan). */
+    adminGrantedAt: v.optional(v.number()),
+    adminGrantedBy: v.optional(v.id("users")),
     /** D14: particular vs realtor. Optional until onboarding. */
     accountKind: v.optional(accountKind),
     /** D18: admin-only; never self-serve. ≠ musas_reviewed on listings. */
@@ -194,6 +197,8 @@ export default defineSchema({
     /** Fin del periodo pagado (mensual ≈ 30d / anual ≈ 365d desde aprobación). */
     periodEndsAt: v.optional(v.number()),
     adminNote: v.optional(v.string()),
+    /** Plan regalado por un admin desde Cuentas (sin pago móvil). */
+    courtesy: v.optional(v.boolean()),
     reviewedBy: v.optional(v.id("users")),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -261,4 +266,21 @@ export default defineSchema({
   })
     .index("by_profile", ["profileUserId"])
     .index("by_status", ["status"]),
+
+  /** Cambios que un admin hizo sobre una cuenta (rol, tipo, plan, sellos). */
+  accountChanges: defineTable({
+    userId: v.id("users"),
+    adminId: v.id("users"),
+    action: v.union(
+      v.literal("admin_granted"),
+      v.literal("admin_revoked"),
+      v.literal("account_kind"),
+      v.literal("courtesy_plan"),
+      v.literal("plan_ended"),
+      v.literal("verified"),
+      v.literal("musa"),
+    ),
+    detail: v.string(),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
 });

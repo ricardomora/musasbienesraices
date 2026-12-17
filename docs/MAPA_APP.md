@@ -13,7 +13,8 @@ UploadThing (fotos) · MapTiler (mapa).
 |---|---|
 | Tablas e índices | `convex/schema.ts` |
 | Inmuebles (CRUD, publicar, pausar, sello Revisado) | `convex/listings.ts` |
-| Usuarios, rol admin (`ADMIN_EMAILS`), cuenta particular/realtor | `convex/users.ts` |
+| Usuarios, rol admin (`ADMIN_EMAILS` + admins nombrados en el panel), cuenta particular/realtor | `convex/users.ts`, `convex/lib/roles.ts` |
+| Admin → Cuentas (rol, tipo, plan de cortesía, historial) | `convex/accounts.ts`, `src/components/admin/admin-accounts.tsx` |
 | Perfil público `/<username>`, nivel Musa, cursos, reportes de perfil | `convex/profiles.ts` |
 | Plan Realtor (solicitud → pago móvil → aprobación) | `convex/realtors.ts` |
 | Servicio Preferencial (fotos, legal, acompañamiento) | `convex/preferential.ts` |
@@ -52,7 +53,7 @@ flowchart LR
   end
   subgraph Admin["Solo rol admin"]
     admin["/admin (resumen)"]
-    adminSub["/admin/reportes · revision · inmuebles · realtors · asesores · preferencial · datos"]
+    adminSub["/admin/reportes · revision · inmuebles · realtors · cuentas · cuentas/[id] · preferencial · datos"]
   end
   admin --> adminSub
 
@@ -135,7 +136,7 @@ erDiagram
   }
 ```
 
-Tablas sin dibujar los campos: `questions`, `answers`, `favorites`, `priceChanges`
+Tablas sin dibujar los campos: `accountChanges` (historial de cambios que hace un admin sobre una cuenta), `questions`, `answers`, `favorites`, `priceChanges`
 (historial de precio por ficha), `usernameAliases` (usuario viejo → redirige al nuevo).
 
 ## 4. Flujos de estado
@@ -185,7 +186,8 @@ coordina por WhatsApp fuera de la app; aquí solo se registra el estado.
 
 ## 5. Reglas que no se ven en el código a simple vista
 
-- El rol admin sale del email: `ADMIN_EMAILS` en las variables de Convex (`convex/users.ts`).
+- Rol admin: fijo para los correos de `ADMIN_EMAILS` (variables de Convex) o nombrado desde Admin → Cuentas (`users.adminGrantedAt`). Se recalcula en cada login con `resolveRole` (`convex/lib/roles.ts`).
+- Plan de cortesía: fila `approved` en `realtorSubscriptionRequests` con `courtesy: true`; activa el sello igual que un plan pagado.
 - `realtorVerified` (persona) ≠ `musas_reviewed` (ficha). Son sellos distintos.
 - `isMusa` y los cursos los marca el admin a mano en `/admin`.
 - Solo venta USD en producto, aunque el schema ya admite `operationType`.

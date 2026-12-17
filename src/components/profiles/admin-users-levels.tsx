@@ -122,7 +122,7 @@ export function AdminUsersLevels() {
   );
 }
 
-type Row = {
+export type Row = {
   _id: Id<"users">;
   name?: string;
   email: string;
@@ -134,12 +134,18 @@ type Row = {
   realtorActive: boolean;
 };
 
-function UserRow({ user }: { user: Row }) {
+export function UserRow({
+  user,
+  defaultOpen = false,
+}: {
+  user: Row;
+  defaultOpen?: boolean;
+}) {
   const setMusa = useMutation(api.profiles.setMusa);
   const addCourse = useMutation(api.profiles.addCourse);
   const removeCourse = useMutation(api.profiles.removeCourse);
   const setUsername = useMutation(api.profiles.adminSetUsername);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [course, setCourse] = useState("");
   const [username, setUsernameDraft] = useState(user.username ?? "");
   const hasPage = user.isMusa || user.role === "admin" || user.realtorActive;

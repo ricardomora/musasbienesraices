@@ -4,14 +4,7 @@ import { getAuthenticatedUser, requireAdmin, requireUser } from "./lib";
 import { ensureUsername, refreshAutoUsername } from "./lib/username";
 import { isAllowedListingImageUrl } from "./lib/listingImages";
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
-
-function resolveRole(email: string): "user" | "admin" {
-  return ADMIN_EMAILS.includes(email.toLowerCase()) ? "admin" : "user";
-}
+import { resolveRole } from "./lib/roles";
 
 /** Server-only (HTTP action / ops). Not callable from the browser. */
 export const syncUser = internalMutation({
@@ -27,14 +20,14 @@ export const syncUser = internalMutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
       .unique();
 
-    const role = resolveRole(args.email);
+    const role = resolveRole(args.email, existing);
 
     if (existing) {
       await ctx.db.patch(existing._id, {
         email: args.email,
         name: args.name ?? existing.name,
         avatarUrl: args.avatarUrl ?? existing.avatarUrl,
-        role: existing.role === "admin" ? "admin" : role,
+        role,
       });
       return existing._id;
     }
@@ -68,7 +61,7 @@ export const ensureCurrentUser = mutation({
       jwtEmail ||
       existing?.email?.trim().toLowerCase() ||
       `${identity.subject.replace(/[^a-zA-Z0-9]/g, "")}@users.clerk.local`;
-    const role = resolveRole(email);
+    const role = resolveRole(email, existing);
 
     if (existing) {
       const nextName = identity.name?.trim() || existing.name;
