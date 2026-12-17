@@ -22,8 +22,7 @@ UploadThing (fotos) · MapTiler (mapa).
 | Reportes de fichas y duplicados | `convex/reports.ts`, `convex/lib/duplicates.ts` |
 | Notificaciones in-app | `convex/notifications.ts` |
 | Favoritos | `convex/favorites.ts` |
-| Webhooks internos (sync de Clerk, limpiar catálogo) | `convex/http.ts`, `src/app/api/clerk/route.ts` |
-| Seed / limpiar datos | `convex/seed.ts` |
+| Webhook interno (sync de Clerk) | `convex/http.ts`, `src/app/api/clerk/route.ts` |
 | Mi panel del usuario (Resumen, pendientes, preguntas que hice) | `convex/dashboard.ts`, `src/components/dashboard/user-*.tsx` |
 | Panel admin (menú lateral + subrutas) | `src/app/admin/*`, `src/components/admin/*` (datos compartidos en `use-admin-data.ts`) |
 | Asistente de publicación | `src/components/sell/publish-wizard.tsx` |
@@ -39,7 +38,6 @@ flowchart LR
     ficha["/inmuebles/[slug]"]
     perfil["/[username]"]
     ayuda["/ayuda"]
-    landing["/landing"]
     precios["/suscripciones · /preferencial"]
   end
   subgraph Cuenta["Con sesión (Clerk)"]
@@ -57,7 +55,7 @@ flowchart LR
   end
   subgraph Admin["Solo rol admin"]
     admin["/admin (resumen)"]
-    adminSub["/admin/reportes · revision · inmuebles · realtors · cuentas · cuentas/[id] · preferencial · datos"]
+    adminSub["/admin/reportes · revision · inmuebles · realtors · cuentas · cuentas/[id] · preferencial"]
   end
   admin --> adminSub
 
@@ -198,4 +196,4 @@ coordina por WhatsApp fuera de la app; aquí solo se registra el estado.
 - `realtorVerified` (persona) ≠ `musas_reviewed` (ficha). Son sellos distintos.
 - `isMusa` y los cursos los marca el admin a mano en `/admin`.
 - Solo venta USD en producto, aunque el schema ya admite `operationType`.
-- Las fichas `isDemo` vienen del seed; "Limpiar datos" borra catálogo pero conserva cuentas.
+- Ya no hay catálogo demo ni botón de "Limpiar datos" (se quitaron antes del lanzamiento). `isDemo` queda en el schema solo por fichas viejas.
