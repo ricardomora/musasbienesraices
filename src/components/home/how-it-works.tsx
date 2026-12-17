@@ -38,7 +38,17 @@ export function HowItWorks({}: HowItWorksProps = {}) {
             </nav>
           </div>
           <div className="border-t border-border pt-4">
-            <p>© 2026 Musas</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>© 2026 Musas</p>
+              <div className="flex gap-5">
+                <Link href="/terminos" className="hover:text-neon">
+                  Términos
+                </Link>
+                <Link href="/privacidad" className="hover:text-neon">
+                  Privacidad
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </footer>

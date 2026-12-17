@@ -42,7 +42,15 @@ export default function SignUpPage() {
   return (
     <main className="flex flex-1 items-center justify-center bg-background px-4 py-16">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando…</p>}>
-        <SignUpWithRedirect />
+        <div className="flex flex-col items-center gap-4">
+          <SignUpWithRedirect />
+          <p className="max-w-sm text-center text-xs text-muted-foreground">
+            Al registrarte aceptas los{" "}
+            <Link href="/terminos" className="text-neon hover:underline">Términos de uso</Link>{" "}
+            y la{" "}
+            <Link href="/privacidad" className="text-neon hover:underline">Política de privacidad</Link>.
+          </p>
+        </div>
       </Suspense>
     </main>
   );

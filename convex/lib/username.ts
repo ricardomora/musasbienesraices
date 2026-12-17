@@ -10,6 +10,8 @@ export const RESERVED_USERNAMES = new Set([
   "admin",
   "api",
   "ayuda",
+  "terminos",
+  "privacidad",
   "dashboard",
   "inmuebles",
   "landing",
